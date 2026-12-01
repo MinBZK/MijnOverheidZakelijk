@@ -27,7 +27,7 @@ De ADR is onafhankelijk van het hostingplatform en van wie een dienst beheert. W
 
 ## Context
 
-Gangbare eisen voor productiegereedheid bij de Rijksoverheid gaan vaak uit van een website: een anoniem bereikbaar endpoint, een browser en een gebruikersinterface. Een backendsysteem heeft die niet. Een deel van die eisen geldt daarom niet, en een deel moet anders ingevuld worden. Deze ADR legt ook expliciet vast wat een backendsysteem bewust níet doet, met de reden erbij, zodat een ontbrekende toets herkenbaar is als keuze en niet als vergeten punt. Zonder gedeeld kader maakt elk systeem die afweging opnieuw, en is niet te zien waar systemen van elkaar afwijken.
+Gangbare eisen voor productiegereedheid bij de Rijksoverheid gaan vaak uit van een website: een anoniem bereikbaar endpoint, een browser en een gebruikersinterface. Een backendsysteem heeft die niet. Een deel van die eisen geldt daarom niet, en een deel moet anders ingevuld worden. Waar een gangbare eis voor een backendsysteem bewust anders wordt ingevuld, legt deze ADR de reden vast, zodat een ontbrekende toets herkenbaar is als keuze en niet als vergeten punt. Zonder gedeeld kader maakt elk systeem die afweging opnieuw, en is niet te zien waar systemen van elkaar afwijken.
 
 Daarnaast zijn een aantal punten geen technische keuze van het bouwende team, maar liggen ze bij de beheerder van de dienst of bij de partij die het hostingplatform levert.
 
@@ -35,9 +35,9 @@ Daarnaast zijn een aantal punten geen technische keuze van het bouwende team, ma
 
 ### Toepasbaarheid
 
-1. **Een backendsysteem wordt getoetst als API, niet als website.** Eisen die uitgaan van een browser-UI vervallen: F12-inspectie, Piwik-analytics, het Websiteregister en de WCAG-toets. Een API-documentatie-UI zoals Swagger UI staat alleen aan in niet-productieomgevingen.
-2. **De functionele scope per systeem is expliciet.** Het productiegereedheidsdocument van een systeem legt vast welke functionaliteit wel en niet meegaat naar productie. Iets dat stilzwijgend ontbreekt, telt niet als besluit.
-3. **Wat op dienstniveau ligt, regelt het systeem niet zelf.** Een DPIA wordt opgesteld op het niveau van de dienst of het proces, niet per applicatie. Hetzelfde geldt voor verwerkersovereenkomsten, het verwerkingsregister, de afhandeling van verzoeken van betrokkenen en het operational-readiness-document. Wie dat oppakt, hangt af van wie de dienst beheert, en staat in het productiegereedheidsdocument van het systeem. Het backendsysteem levert de technische input.
+1. **Een backendsysteem wordt getoetst als API, niet als website.** Eisen die uitgaan van een browser-UI vervallen. Een API-documentatie-UI zoals Swagger UI staat alleen aan in niet-productieomgevingen.
+2. **De functionele scope per systeem is expliciet.** Het productiegereedheidsdocument van een systeem legt vast welke functionaliteit meegaat naar productie, en welke functionaliteit in productie wordt uitgezet of niet meer wordt aangeboden.
+3. **Wat op dienstniveau ligt, regelt het systeem niet zelf.** Een DPIA wordt opgesteld op het niveau van de dienst of het proces, niet per applicatie. Hetzelfde geldt voor verwerkersovereenkomsten, het verwerkingsregister, de afhandeling van verzoeken van betrokkenen en het operational-readiness-document (zie ook *Open besluiten*). Wie dat oppakt, hangt af van wie de dienst beheert, en staat in het productiegereedheidsdocument van het systeem. Het backendsysteem levert de technische input.
 
 ### Hosting en ontsluiting
 
@@ -53,7 +53,7 @@ Daarnaast zijn een aantal punten geen technische keuze van het bouwende team, ma
 
 ### Beveiliging
 
-9. **Testen volgens de MOZa-teststrategie.** SAST (CodeQL), Dependabot en OpenSSF Scorecard draaien op de repository van elk backendsysteem. Daar komt een nachtelijke OWASP ZAP API-scan bij, aangestuurd door de OpenAPI-spec. Heeft een aanroep bijwerkingen buiten het systeem, zoals het versturen van een e-mail, dan wordt de scan zo ingericht dat die bijwerkingen niet bij echte ontvangers of externe diensten terechtkomen.
+9. **Testen volgens de MOZa-teststrategie.** Elk backendsysteem heeft SAST, dependency scanning en een DAST-scan die door de OpenAPI-spec wordt aangestuurd. Welke tools dat zijn, hangt af van waar de code en de pipeline staan: op GitHub zijn dat CodeQL, Dependabot en OpenSSF Scorecard, met een nachtelijke OWASP ZAP API-scan (ADR 0017); levert het hostingplatform deze scans zelf, dan gelden die. Heeft een aanroep bijwerkingen buiten het systeem, zoals het versturen van een e-mail, dan wordt de scan zo ingericht dat die bijwerkingen niet bij echte ontvangers of externe diensten terechtkomen.
 10. **BIO-toetsing en pentest zijn de formele toets, inclusief continuïteit.** Per systeem worden RTO en RPO vastgesteld. Back-up en herstel en het bedrijfscontinuïteitsplan horen bij de BIO-toetsing; een restore wordt daadwerkelijk getest. Bevindingen worden opgelost, of geaccepteerd met motivatie en een verantwoordelijke.
 11. **Niet-idempotente schrijvende endpoints accepteren een `Idempotency-Key`.** Een retry van de client na een timeout mag geen dubbele verwerking opleveren. Dit volgt het patroon uit de NL GOV API Design Rules. De sleutel wordt in dezelfde transactie vastgelegd als het resultaat.
 12. **Roept een systeem URL's aan namens een afnemer, zoals een webhook, dan worden die bij onboarding geregistreerd.** Een afnemer geeft geen URL per aanroep mee. Een geregistreerde URL wordt gecontroleerd op interne adressen (resolve-and-refuse en/of een egress-NetworkPolicy), om server-side request forgery te voorkomen.
@@ -74,11 +74,11 @@ Daarnaast zijn een aantal punten geen technische keuze van het bouwende team, ma
 ### Operationele gereedheid
 
 20. **Rate limiting gebeurt per afnemer, en elke 429 krijgt een `Retry-After`.** Eerst wordt vastgesteld of de Inway of het hostingplatform al misbruikbescherming biedt; anders gebeurt het in de applicatie. Drempelwaarden volgen uit het workloadmodel van het systeem.
-21. **Performance wordt getest tegen een drempel, niet als rapport.** Met k6 of Gatling, conform de teststrategie, tegen een workloadmodel per systeem. Er komen een lichte regelmatige run en een zwaardere pre-release-run met soak-test.
+21. **Performance wordt getest tegen een drempel, niet als rapport.** Tegen een workloadmodel per systeem, met k6 of Gatling conform de teststrategie, of met de voorziening van het hostingplatform als dat er een biedt. Per systeem wordt vastgelegd wie de tests uitvoert en onderhoudt. Er komen een lichte regelmatige run en een zwaardere pre-release-run met soak-test.
 22. **Elk systeem is observeerbaar.** Elk systeem levert health endpoints, metrics en de alarmen uit zijn kwaliteitseisen, aangesloten op de observability-voorziening van het hostingplatform.
 23. **Expand/contract geldt per release, niet per script.** Een `DROP` landt pas in een release ná de release waarin niets de kolom of tabel nog leest, zodat een rollback van één release altijd mogelijk is.
 24. **Release en rollback volgen ADR 0022.** Elk teamlid mag releasen via PR, review en CI. Een rollback gaat terug naar de digest van de vorige versie. Per systeem wordt vastgelegd wie tot een rollback besluit, binnen welke termijn en wat het escalatiepad is.
-25. **Productie draait op een geteste pipeline naar het hostingplatform.** Hetzelfde artefact gaat van pre-productie naar productie. Pas als die route getest is, klopt de aanname dat er geen verschil is tussen pre-prod- en prod-code.
+25. **Productie draait op een geteste deploy-pipeline.** Hetzelfde artefact gaat van pre-productie naar productie: een image dat buiten productie is gebouwd, getest en in het register van het platform is geplaatst, wordt voor productie niet opnieuw gebouwd. Pas als die route getest is, klopt de aanname dat er geen verschil is tussen pre-prod- en prod-code.
 
 ## Open besluiten
 
@@ -87,6 +87,7 @@ Deze punten zijn nog niet genomen. Ze blokkeren de overgang naar Accepted.
 | Besluit | Waarom open |
 | --- | --- |
 | Verkeer tussen MOZa-componenten via FSC? | Besluit 5 geldt voor afnemers. Of MOZa-componenten onderling ook via FSC communiceren, of bij hosting op hetzelfde platform via het netwerk van dat platform, is nog niet besloten. Voorbeeld: NotifyNL, dat de NMC aanroept om afleverstatussen terug te melden en door de NMC wordt aangeroepen om e-mail te versturen |
+| Wie levert operational readiness? | Het operational-readiness-document (besluit 3) en de ondersteuning na livegang moeten van iemand komen: de beheerder van de dienst, MOZa als bouwend team, of beide voor een overgangsperiode. Ook open: geldt dit al voor pre-productie, en zijn er afspraken met afnemers over het gebruik van pre-productie? |
 | Domein melden bij Min AZ? | Een backendsysteem heeft geen website, maar het Inway-adres is wel publiek bereikbaar (besluit 5). Of zo'n domein bij Min AZ gemeld moet worden, wordt onderzocht |
 
 ## Gevolgen

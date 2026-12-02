@@ -61,7 +61,7 @@ Het ontwerp van de NMC zelf staat in [ADR 0024](https://docs.mijnoverheidzakelij
 | 6 | internet.nl-test | Actie nodig | Op het Inway-adres van de NMC, zodra dat er is (#1148) | [#866](https://github.com/MinBZK/MijnOverheidZakelijk/issues/866) |
 | 6 | SSL Labs-test | Actie nodig | Op het Inway-adres van de NMC, zodra dat er is (#1148) | [#1168](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1168) |
 | 6 | `security.txt` | Niet van toepassing | Melden loopt via de `SECURITY.md` van MinBZK. Het bestand staat nu nog in de code (`.well-known/security.txt`) | |
-| 7 | Response headers | Actie nodig | Headers uit de API Design Rules. Op ZAD zet het platform HSTS; `nosniff`, de framing-headers en `no-store` komen in de applicatie. De JWKS wijkt bewust af van `no-store` | [#1172](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1172) |
+| 7 | Response headers | Actie nodig | Headers uit de API Design Rules, in de applicatie. HSTS ook: via FSC zetten de outway en de inway hem niet. De JWKS wijkt bewust af van `no-store` | [#1172](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1172) |
 | 8 | Herleidbaarheid aanroeper | Actie nodig | Nagaan wat Inway en LPC-gateways doorgeven. LDV staat op preview nog uit (`LOGBOEKDATAVERWERKING_ENABLED=false`) | [#1169](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1169) |
 
 ### Beveiliging

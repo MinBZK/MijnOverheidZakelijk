@@ -87,7 +87,7 @@ Openstaand punt:
 
 **PKIoverheid-certificaten: handmatig via de TSP**
 
-De TSP's van PKIoverheid (KPN, Digidentity, DigiCert) geven servercertificaten alleen uit via hun portaal, aan een geregistreerde certificaatbeheerder, op basis van een CSR. Geen van hen biedt ACME. De looptijd is een jaar. Bij vernieuwing eist PKIoverheid een nieuw sleutelpaar.
+De TSP's die PKIoverheid-servercertificaten uitgeven (KPN, Digidentity, DigiCert) doen dat alleen via hun portaal, aan een geregistreerde certificaatbeheerder, op basis van een CSR. Geen van hen biedt ACME. De looptijd is een jaar. Bij vernieuwing eist PKIoverheid een nieuw sleutelpaar.
 
 Per certificaat, bij eerste aanvraag en bij elke vernieuwing:
 

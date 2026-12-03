@@ -30,7 +30,7 @@ Voor de landing in productie is het uitgangspunt dat verbindingen waarover perso
 Het verkeer tussen het NMC en NotifyNL loopt over twee soorten netwerkpaden:
 
 * **Verkeer van buiten Logius.** De ontwikkel- en previewomgevingen van het NMC draaien op ZAD, buiten Logius. Die omgevingen gebruiken naar verwachting een mock van NotifyNL. Roept een omgeving buiten Logius NotifyNL wel aan, dan loopt het verkeer over internet: het NMC roept het publieke adres van NotifyNL aan, en de Afleverstatus-callback is een pad van het NMC dat vanaf internet bereikbaar is. Zolang NotifyNL en het NMC in productie niet op hetzelfde platform staan, geldt dit pad ook daar.
-* **Verkeer binnen Logius.** Productie van het NMC gaat op de Logius Private Cloud (LPC) draaien, in dezelfde namespace als NotifyNL. Het verkeer hoeft Logius dan niet te verlaten.
+* **Verkeer binnen Logius.** Productie van het NMC gaat op de Logius Private Cloud (LPC) draaien, in een ander cluster dan NotifyNL. Het verkeer hoeft Logius dan niet te verlaten.
 
 De koppelingen met NotifyNL zijn geen Digikoppeling-koppelvlak; NotifyNL biedt de GOV.UK Notify API. Het voorschrift van Digikoppeling om PKIoverheid-certificaten te gebruiken (TLS001, PKI005) geldt hier dus niet. De BIO schrijft voor verkeer tussen systemen geen soort certificaat voor. De BIO vraagt wel dat het sleutelbeheer is belegd, dat beide partijen hun afspraken over cryptografie vastleggen en dat de sterkte van de cryptografie de adviezen van het NCSC volgt.
 
@@ -40,10 +40,10 @@ De callback van NotifyNL kent twee instellingen: een URL en een bearer-token.
 
 Het NMC en NotifyNL communiceren in beide richtingen over mTLS. Dat geldt voor het verkeer van buiten Logius en voor het verkeer binnen Logius, met dezelfde oplossing.
 
-1. **Uitgaand toont het NMC een clientcertificaat.** NotifyNL accepteert aanroepen voor de NotifyNL-services van het NMC alleen over een verbinding met dat certificaat. Het NMC valideert het servercertificaat van NotifyNL.
-2. **Inkomend toont NotifyNL een clientcertificaat.** Een verzoek op het callback-pad zonder geldig clientcertificaat van NotifyNL wordt geweigerd.
-3. **De server- en clientcertificaten komen van een eigen CA die cert-manager beheert.** De CA geeft alleen de certificaten voor deze koppeling uit. cert-manager vernieuwt ze automatisch, met een korte looptijd.
-4. **Beide kanten controleren de keten en het subject.** Het certificaat van de ander moet door de eigen CA zijn uitgegeven en het subject moet dat van de wederpartij zijn. Alleen de keten controleren is onvoldoende, omdat het NMC en NotifyNL zich dan met elkaars certificaat kunnen aanmelden.
+1. **Uitgaand toont het NMC een clientcertificaat.** Het NMC valideert het servercertificaat van NotifyNL.
+2. **Inkomend eist het NMC een clientcertificaat van NotifyNL.** Een verzoek op het callback-pad zonder geldig clientcertificaat van NotifyNL wordt geweigerd.
+3. **Het clientcertificaat van het NMC komt van een eigen CA die cert-manager in het cluster van het NMC beheert.** De CA geeft alleen certificaten voor deze koppeling uit. cert-manager vernieuwt het clientcertificaat automatisch, met een korte looptijd. Het NMC deelt alleen het CA-certificaat met NotifyNL.
+4. **Het NMC controleert de keten en het subject.** Het clientcertificaat op de callback moet teruggaan op het CA-certificaat dat het NMC van NotifyNL heeft ontvangen en het subject van NotifyNL dragen. Alleen de keten controleren is onvoldoende, omdat dan elk certificaat onder dat CA-certificaat wordt geaccepteerd.
 5. **mTLS komt bovenop de bestaande authenticatie.** De JWT op de uitgaande aanroepen en het bearer-token op de callback blijven. De JWT bepaalt bij NotifyNL namens welke service en met welke API-key wordt verzonden; mTLS stelt vast welk systeem de verbinding opzet.
 6. **Het verkeer loopt rechtstreeks tussen het NMC en NotifyNL**, zonder FSC en zonder een voorziening van het platform die mTLS namens de applicatie uitvoert.
 
@@ -60,12 +60,12 @@ Het NMC en NotifyNL communiceren in beide richtingen over mTLS. Dat geldt voor h
 
 | Onderdeel | Oplossing |
 |---|---|
-| Clientcertificaat van het NMC | De REST-client naar NotifyNL gebruikt de benoemde TLS-configuratie `notify` van Quarkus. Die krijgt een key store met het clientcertificaat en de private sleutel, en een trust store met de eigen CA, waartegen het servercertificaat van NotifyNL wordt gevalideerd. |
-| Eigen CA | Een `Issuer` van cert-manager met een eigen CA-certificaat. De private sleutel van de CA is een secret. |
-| Certificaten en sleutels van het NMC | cert-manager schrijft het clientcertificaat, het servercertificaat voor de callback en de private sleutels als secret weg; het NMC leest ze daaruit. |
-| Clientcertificaat op de callback | De component die TLS voor het NMC beëindigt, vraagt een clientcertificaat, valideert de keten en het subject en stuurt een verzoek op het callback-pad alleen dan door naar het NMC. Het callback-pad van het NMC is alleen via die component bereikbaar. |
+| Clientcertificaat van het NMC | De REST-client naar NotifyNL gebruikt de benoemde TLS-configuratie `notify` van Quarkus. Die krijgt een key store met het clientcertificaat en de private sleutel, en een trust store waartegen het servercertificaat van NotifyNL wordt gevalideerd. |
+| Eigen CA | Een `Issuer` van cert-manager in het cluster van het NMC, met een eigen CA-certificaat. De private sleutel van de CA is een secret. |
+| Certificaten en sleutels van het NMC | cert-manager schrijft het clientcertificaat en de private sleutel als secret weg; het NMC leest ze daaruit. Het servercertificaat op de hostname van het NMC is het certificaat uit ADR 0032. |
+| Uitwisseling van CA-certificaten | Het NMC levert het CA-certificaat van de eigen CA aan NotifyNL en neemt het CA-certificaat van NotifyNL op in de trust store voor de callback. Dat gebeurt eenmalig, en opnieuw als een CA wordt vervangen. Private sleutels verlaten het eigen cluster niet. |
+| Clientcertificaat op de callback | De component die TLS voor het NMC beëindigt, vraagt een clientcertificaat, valideert de keten tegen het CA-certificaat dat het NMC van NotifyNL heeft ontvangen, controleert het subject en stuurt een verzoek op het callback-pad alleen dan door naar het NMC. Het callback-pad van het NMC is alleen via die component bereikbaar. |
 | Adres van de callback | De callback staat op dezelfde hostname als de overige paden van het NMC, op een eigen pad. Het clientcertificaat wordt in de TLS-handshake gevraagd, voordat het pad van het verzoek bekend is; de eis dat het er is, geldt alleen op het callback-pad. |
-| Kant van NotifyNL | NotifyNL vertrouwt de eigen CA en gebruikt een servercertificaat van die CA op de API. NotifyNL dwingt daar het clientcertificaat van het NMC af en toont bij elke delivery receipt een eigen clientcertificaat van die CA. De inrichting ligt bij het beheerteam van NotifyNL. |
 | Vernieuwing | cert-manager vernieuwt de certificaten automatisch vóór de vervaldatum, met een nieuw sleutelpaar. Het NMC laadt een vernieuwd certificaat zonder herstart (`reload-period` van de TLS-configuratie). De controle op het subject in plaats van op één vast certificaat maakt dat een vernieuwd certificaat zonder wijziging aan de andere kant wordt geaccepteerd. |
 
 ## Alternatieven
@@ -87,7 +87,7 @@ Niet gekozen. Dit hangt af van een voorziening die het platform moet aanbieden e
 * De authenticatie van beide koppelingen steunt op twee factoren: het certificaat op de verbinding en het secret in het verzoek. Een gelekte API-key of een gelekt callback-token is zonder de private sleutel niet bruikbaar.
 * Voor de koppeling tussen het NMC en NotifyNL is het open besluit uit ADR 0025 hiermee genomen: dit verkeer loopt niet over FSC. Voor de overige koppelingen tussen componenten blijft dat besluit open.
 * Er komt een eigen CA bij. Wie de private sleutel van die CA beheert, wordt vastgelegd in het cryptografiebeleid, zoals de BIO vraagt. De vervaldata van de CA en van de certificaten vallen onder de bewaking uit ADR 0032.
-* De koppeling hangt af van cert-manager op het platform en van de afspraak met het beheerteam van NotifyNL om de eigen CA te vertrouwen.
+* De koppeling hangt af van cert-manager op het platform en van de uitwisseling van CA-certificaten met het beheerteam van NotifyNL.
 * Een verlopen of geweigerd certificaat stopt het verzenden en de delivery receipts tegelijk. Het NMC behandelt dat als een storing bij NotifyNL: de verzendtaken wachten en worden hervat, en de Afleverstatus-navraag haalt de statussen op van pogingen waarvoor geen receipt is binnengekomen.
 * Een verzoek dat om het clientcertificaat wordt geweigerd, bereikt het NMC niet en telt dus niet mee in de metriek voor afgewezen receipts. De component die TLS beëindigt, levert die signalering.
 * Wordt de CA vervangen of verandert een subject, dan moet de andere kant haar controle aanpassen voordat het nieuwe certificaat in gebruik gaat.

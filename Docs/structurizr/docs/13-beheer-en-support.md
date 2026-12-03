@@ -59,7 +59,7 @@ MOZa gebruikt twee soorten TLS-certificaten. De afweging staat in [ADR 0032](../
 Op acceptatie is dit zo ingericht:
 
 * Een `Issuer` voor Let's Encrypt met de HTTP-01-challenge via een tijdelijke HTTPRoute op de gateway. De solver-pods dragen de labels die de netwerkpolicies van het Standaard Platform vereisen. De ACME-accountsleutel staat in een eigen secret.
-* Eén `Certificate` met alle publieke hostnamen, met als doel het secret waarnaar de listeners van de gateway verwijzen, en vernieuwing 30 dagen vóór de vervaldatum.
+* Eén `Certificate` met alle publieke hostnamen, met als doel het secret waarnaar de listeners van de gateway verwijzen, en vernieuwing na twee derde van de looptijd.
 
 Een hostname toevoegen:
 

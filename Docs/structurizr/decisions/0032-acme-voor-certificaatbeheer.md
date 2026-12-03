@@ -32,7 +32,7 @@ MOZa draait op drie platformen. Hoe een eigen certificaat op het platform komt, 
 
 Waar MOZa zijn eigen publieke TLS-certificaten moet beheren, doet het dat met ACME via cert-manager, met Let's Encrypt als certificaatautoriteit. Dat is nu het geval op het Standaard Platform; op de LPC geldt hetzelfde voor een systeem met een publieke hostname.
 
-* Elke publieke hostname staat in een `Certificate`-resource; cert-manager vraagt het certificaat aan, bewaart het in het secret waarnaar de gateway verwijst en vernieuwt het 30 dagen vóór de vervaldatum.
+* Elke publieke hostname staat in een `Certificate`-resource; cert-manager vraagt het certificaat aan, bewaart het in het secret waarnaar de gateway verwijst en vernieuwt het na twee derde van de looptijd.
 * De zeggenschap over een hostname wordt aangetoond met de HTTP-01-challenge via een tijdelijke HTTPRoute op de eigen gateway.
 * De ACME-accountsleutel is een secret in de namespace van de gateway.
 

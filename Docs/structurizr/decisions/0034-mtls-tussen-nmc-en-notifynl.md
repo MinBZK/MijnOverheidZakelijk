@@ -61,7 +61,7 @@ Het NMC en NotifyNL communiceren in beide richtingen over mTLS. Dat geldt voor h
 | Onderdeel | Oplossing |
 |---|---|
 | Clientcertificaat van het NMC | De REST-client naar NotifyNL gebruikt de benoemde TLS-configuratie `notify` van Quarkus. Die krijgt een key store met het clientcertificaat en de private sleutel, en een trust store waartegen het servercertificaat van NotifyNL wordt gevalideerd. |
-| Eigen CA | Een `Issuer` van cert-manager in het cluster van het NMC, met een eigen CA-certificaat. De private sleutel van de CA is een secret. |
+| Eigen CA | Een `Issuer` van cert-manager in het cluster van het NMC, met een eigen CA-certificaat. De private sleutel van de CA is een secret. Het CA-certificaat heeft een lange, vast ingestelde looptijd en wordt niet automatisch vervangen. |
 | Certificaten en sleutels van het NMC | cert-manager schrijft het clientcertificaat en de private sleutel als secret weg; het NMC leest ze daaruit. Het servercertificaat op de hostname van het NMC is het certificaat uit ADR 0032. |
 | Uitwisseling van CA-certificaten | Het NMC levert het CA-certificaat van de eigen CA aan NotifyNL en neemt het CA-certificaat van NotifyNL op in de trust store voor de callback. Dat gebeurt eenmalig, en opnieuw als een CA wordt vervangen. Private sleutels verlaten het eigen cluster niet. |
 | Clientcertificaat op de callback | De component die TLS voor het NMC beëindigt, vraagt een clientcertificaat, valideert de keten tegen het CA-certificaat dat het NMC van NotifyNL heeft ontvangen, controleert het subject en stuurt een verzoek op het callback-pad alleen dan door naar het NMC. Het callback-pad van het NMC is alleen via die component bereikbaar. |

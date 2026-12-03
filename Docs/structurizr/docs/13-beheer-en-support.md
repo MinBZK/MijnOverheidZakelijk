@@ -52,7 +52,7 @@ kubectl port-forward service/postgres-service 5432:5432
 MOZa gebruikt twee soorten TLS-certificaten. De afweging staat in [ADR 0032](../decisions/0032-acme-voor-certificaatbeheer.md).
 
 * **Publiek vertrouwde certificaten** voor de publieke hostnamen van `mijnoverheidzakelijk.nl`. Deze worden automatisch aangevraagd en vernieuwd met ACME, via cert-manager en Let's Encrypt.
-* **PKIoverheid-certificaten** (private root) voor de inway en outway van FSC, en voor mutual TLS naar NotifyNL als die partij dat vereist. Deze worden handmatig aangevraagd bij een TSP en als sealed secret geïnstalleerd.
+* **PKIoverheid-certificaten** (private root) voor de eigen FSC-peer van MOZa (Manager, Inway en Outway), en voor mutual TLS naar NotifyNL als die partij dat vereist. Deze worden handmatig aangevraagd bij een TSP en als sealed secret geïnstalleerd.
 
 **Publieke certificaten: ACME via cert-manager**
 

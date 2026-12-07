@@ -25,36 +25,23 @@ Het Notificatie Management Component (NMC) heeft twee koppelingen met NotifyNL (
 Over beide koppelingen lopen persoonsgegevens. Bij het verzenden zijn dat het e-mailadres van de ontvanger en de waarden voor de personalisation, die vrije inhoud van de dienstverlener zijn. De delivery receipt bevat het e-mailadres. Een identificerend nummer zoals het BSN stuurt het NMC niet als eigen veld naar NotifyNL.
 
 Zonder mTLS blijkt alleen uit de JWT en het bearer-token wie de aanroeper is. Een gelekt secret is dan genoeg om zich als het NMC of als NotifyNL voor te doen.
-Voor de landing in productie is het uitgangspunt dat verbindingen waarover persoonsgegevens lopen met mTLS zijn beveiligd: beide kanten tonen in de TLS-handshake een certificaat. De BIO-toetsing uit ADR 0025 is daarop de formele toets. mTLS kan op de koppelvlakken van NotifyNL worden ingeschakeld.
+Voor de landing in productie is het uitgangspunt dat verbindingen waarover persoonsgegevens lopen met mTLS zijn beveiligd: beide kanten tonen in de TLS-handshake een certificaat. De BIO-toetsing uit ADR 0025 is daarop de formele toets. Op de API van NotifyNL kan mTLS voor inkomend verkeer worden ingeschakeld.
 
-Het verkeer tussen het NMC en NotifyNL loopt over twee soorten netwerkpaden:
-
-* **Verkeer van buiten Logius.** De ontwikkel- en previewomgevingen van het NMC draaien op ZAD, buiten Logius. Die omgevingen gebruiken naar verwachting een mock van NotifyNL. Roept een omgeving buiten Logius NotifyNL wel aan, dan loopt het verkeer over internet: het NMC roept het publieke adres van NotifyNL aan, en de Afleverstatus-callback is een pad van het NMC dat vanaf internet bereikbaar is. Zolang NotifyNL en het NMC in productie niet op hetzelfde platform staan, geldt dit pad ook daar.
-* **Verkeer binnen Logius.** Productie van het NMC gaat op de Logius Private Cloud (LPC) draaien, in een ander cluster dan NotifyNL. Het verkeer hoeft Logius dan niet te verlaten.
+NotifyNL draait op het platform van Logius, het NMC daarbuiten. Het verkeer tussen beide loopt over internet: het NMC roept het publieke adres van NotifyNL aan, en de Afleverstatus-callback is een pad van het NMC dat vanaf internet bereikbaar is.
 
 De koppelingen met NotifyNL zijn geen Digikoppeling-koppelvlak; NotifyNL biedt de GOV.UK Notify API. Het voorschrift van Digikoppeling om PKIoverheid-certificaten te gebruiken (TLS001, PKI005) geldt hier dus niet. De BIO schrijft voor verkeer tussen systemen geen soort certificaat voor. De BIO vraagt wel dat het sleutelbeheer is belegd, dat beide partijen hun afspraken over cryptografie vastleggen en dat de sterkte van de cryptografie de adviezen van het NCSC volgt.
 
-De callback van NotifyNL kent twee instellingen: een URL en een bearer-token.
+De callback van NotifyNL kent twee instellingen: een URL en een bearer-token. Een clientcertificaat op de callback hoort niet bij de standaardfunctionaliteit van GOV.UK Notify. Het beheerteam van NotifyNL kan het meesturen van dat certificaat voor het NMC inschakelen.
 
 ## Decision
 
-Het NMC en NotifyNL communiceren in beide richtingen over mTLS. Dat geldt voor het verkeer van buiten Logius en voor het verkeer binnen Logius, met dezelfde oplossing.
+Het NMC en NotifyNL communiceren in beide richtingen over mTLS.
 
-1. **Uitgaand toont het NMC een clientcertificaat.** Het NMC valideert het servercertificaat van NotifyNL.
-2. **Inkomend eist het NMC een clientcertificaat van NotifyNL.** Een verzoek op het callback-pad zonder geldig clientcertificaat van NotifyNL wordt geweigerd.
-3. **Het clientcertificaat van het NMC komt van een eigen CA die cert-manager in het cluster van het NMC beheert.** De CA geeft alleen certificaten voor deze koppeling uit. cert-manager vernieuwt het clientcertificaat automatisch, met een korte looptijd. Het NMC deelt alleen het CA-certificaat met NotifyNL.
+1. **Uitgaand toont het NMC een clientcertificaat.** Het NMC valideert het bestaande servercertificaat van NotifyNL op keten en hostname.
+2. **Inkomend eist het NMC een clientcertificaat van NotifyNL.** Een verzoek op het callback-pad zonder geldig clientcertificaat van NotifyNL wordt geweigerd.3. **Het clientcertificaat van het NMC komt van een eigen CA die cert-manager in het cluster van het NMC beheert.** De CA geeft alleen het clientcertificaat van het NMC uit. De certificaten van NotifyNL komen van NotifyNL zelf. cert-manager vernieuwt het clientcertificaat automatisch, met een korte looptijd. Het NMC deelt alleen het CA-certificaat met NotifyNL.
 4. **Het NMC controleert de keten en het subject.** Het clientcertificaat op de callback moet teruggaan op het CA-certificaat dat het NMC van NotifyNL heeft ontvangen en het subject van NotifyNL dragen. Alleen de keten controleren is onvoldoende, omdat dan elk certificaat onder dat CA-certificaat wordt geaccepteerd.
 5. **mTLS komt bovenop de bestaande authenticatie.** De JWT op de uitgaande aanroepen en het bearer-token op de callback blijven. De JWT bepaalt bij NotifyNL namens welke service en met welke API-key wordt verzonden; mTLS stelt vast welk systeem de verbinding opzet.
-6. **Het verkeer loopt rechtstreeks tussen het NMC en NotifyNL**, zonder FSC en zonder een voorziening van het platform die mTLS namens de applicatie uitvoert.
-
-### Per netwerkpad
-
-| | Verkeer van buiten Logius | Verkeer binnen Logius |
-|---|---|---|
-| Route | Internet: het publieke adres van NotifyNL en het publiek bereikbare callback-pad van het NMC | Adressen binnen de LPC |
-| Uitgaand (NMC naar NotifyNL) | Clientcertificaat van het NMC, servercertificaat van NotifyNL gevalideerd | Hetzelfde |
-| Inkomend (NotifyNL naar NMC) | Clientcertificaat van NotifyNL, afgedwongen op het callback-adres | Hetzelfde |
-| Bescherming op netwerkniveau | Aanroeplimiet op de ingress (ADR 0024) | Geen vervanging van mTLS: het netwerk telt niet als beveiligingsmaatregel |
+6. **Het verkeer loopt rechtstreeks tussen het NMC en NotifyNL**, zonder FSC.
 
 ### Technische oplossingen
 
@@ -70,17 +57,11 @@ Het NMC en NotifyNL communiceren in beide richtingen over mTLS. Dat geldt voor h
 
 ## Alternatieven
 
-### 1. FSC in beide richtingen
+### FSC in beide richtingen
 
 NotifyNL zou als service op een FSC-inway staan en het NMC zou via een outway aanroepen; voor de delivery receipts andersom. FSC levert mTLS met PKIoverheid-certificaten en sluit aan op besluit 5 uit ADR 0025.
 
 Niet gekozen. FSC is de ontsluiting naar afnemers van een backendsysteem. Het NMC en NotifyNL vormen samen de Notificatiedienst; aan elke kant van deze koppeling staat precies één systeem. FSC vraagt hier per richting een inway, een outway en een contract, en maakt NotifyNL afhankelijk van een eigen outway om delivery receipts te kunnen afleveren, terwijl de callback van NotifyNL alleen een URL en een bearer-token kent. Daar staat geen autorisatie tegenover die het clientcertificaat met de subjectcontrole niet al geeft.
-
-### 2. mTLS door het platform binnen Logius, eigen mTLS alleen daarbuiten
-
-Binnen de LPC zou een voorziening van het platform, zoals een service mesh, het verkeer tussen de workloads versleutelen en wederzijds authenticeren. Alleen het verkeer over internet zou dan eigen clientcertificaten gebruiken.
-
-Niet gekozen. Dit hangt af van een voorziening die het platform moet aanbieden en waar het NMC en NotifyNL allebei onder moeten vallen. Het dekt alleen verkeer binnen de LPC; over internet is het niet te gebruiken. De identiteit van de wederpartij wordt bovendien door het platform uitgegeven, buiten het beheer van beide teams.
 
 ## Consequences
 
@@ -94,7 +75,7 @@ Niet gekozen. Dit hangt af van een voorziening die het platform moet aanbieden e
 ### Buiten deze beslissing
 
 * Welke certificaten de omgevingen buiten productie gebruiken.
-* Welke component op de LPC TLS voor het NMC beëindigt en over welke adressen het verkeer binnen de LPC loopt.
+* Welke component TLS voor het NMC beëindigt.
 * mTLS op de overige koppelingen van het NMC.
 
 ## Verwijzingen

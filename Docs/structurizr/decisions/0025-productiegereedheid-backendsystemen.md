@@ -56,7 +56,7 @@ Daarnaast zijn een aantal punten geen technische keuze van het bouwende team, ma
 9. **Testen volgens de MOZa-teststrategie.** SAST (CodeQL), Dependabot en OpenSSF Scorecard draaien op de repository van elk backendsysteem. Daar komt een nachtelijke OWASP ZAP API-scan bij, aangestuurd door de OpenAPI-spec. Heeft een aanroep bijwerkingen buiten het systeem, zoals het versturen van een e-mail, dan wordt de scan zo ingericht dat die bijwerkingen niet bij echte ontvangers of externe diensten terechtkomen.
 10. **BIO-toetsing en pentest zijn de formele toets, inclusief continuïteit.** Per systeem worden RTO en RPO vastgesteld. Back-up en herstel en het bedrijfscontinuïteitsplan horen bij de BIO-toetsing; een restore wordt daadwerkelijk getest. Bevindingen worden opgelost, of geaccepteerd met motivatie en een verantwoordelijke.
 11. **Niet-idempotente schrijvende endpoints accepteren een `Idempotency-Key`.** Een retry van de client na een timeout mag geen dubbele verwerking opleveren. Dit volgt het patroon uit de NL GOV API Design Rules. De sleutel wordt in dezelfde transactie vastgelegd als het resultaat.
-12. **Roept een systeem URL's aan namens een afnemer, zoals een webhook, dan worden die bij onboarding geregistreerd.** Een afnemer geeft geen URL per aanroep mee. Een geregistreerde URL wordt gecontroleerd op interne adressen (resolve-and-refuse en/of een egress-NetworkPolicy), om server-side request forgery te voorkomen.
+12. **Roept een systeem een afnemer terug, zoals met een webhook, dan loopt die aanroep over FSC.** De afnemer biedt het endpoint aan als service op zijn eigen Inway en het systeem roept het aan via zijn Outway, onder een eigen contract. De service wordt bij onboarding geregistreerd; een afnemer geeft geen adres per aanroep mee. Het systeem roept zo geen door een afnemer opgegeven URL aan, wat server-side request forgery voorkomt.
 13. **Per systeem wordt beoordeeld of de Cyberbeveiligingswet (NIS2) van toepassing is.** De uitkomst en de gebruikte criteria worden vastgelegd. Bij een positieve uitkomst volgen registratie, risicoanalyse en een incidentmeldingsproces.
 14. **Secrets staan in een secretsvoorziening, met een rotatieprocedure per secret.** Welke voorziening dat is, hangt af van het hostingplatform (besluit 4). Secrets die pseudonimisering of versleuteling dragen, krijgen een rotatie die bestaande gegevens bruikbaar houdt, of een bewuste keuze om de correlatie te verbreken.
 
@@ -100,7 +100,7 @@ Deze punten zijn nog niet genomen. Ze blokkeren de overgang naar Accepted.
 ### Wat dit kost
 
 * Elk backendsysteem houdt een eigen productiegereedheidsdocument bij.
-* Elke afnemer moet eerst een FSC-contract hebben. Dat voegt een onboardingstap toe.
+* Elke afnemer moet eerst een FSC-contract hebben. Dat voegt een onboardingstap toe. Een afnemer die een webhook wil, heeft daarnaast een eigen Inway en een contract in de omgekeerde richting nodig.
 * Een aantal punten hangt af van de dienstbeheerder of de platformleverancier (DPIA, secretsvoorziening, operational readiness, onboarding op het platform). De doorlooptijd daarvan ligt niet bij het team.
 
 ### Risico's

@@ -44,7 +44,7 @@ Het ontwerp van de NMC zelf staat in [ADR 0024](https://docs.mijnoverheidzakelij
 
 | Besluit | Item | Status | Toelichting | Story |
 | --- | --- | --- | --- | --- |
-| 1 | F12-inspectie, Piwik, Websiteregister, WCAG | Niet van toepassing | Swagger UI staat alleen aan in de preview (`-Dquarkus.swagger-ui.always-include=true`) | |
+| 1 | F12-inspectie, Piwik, Websiteregister, WCAG | Niet van toepassing | Swagger UI staat aan in de images die op ZAD draaien, ook op `stable` en `pentest` (`-Dquarkus.swagger-ui.always-include=true`) | |
 | 3 | DPIA | Bij Logius | Op niveau van de Notificatiedienst | [#1204](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1204) |
 | 3 | Verwerkersovereenkomsten, verwerkingsregister, betrokkenenrechten | Bij Logius | Wacht op de DPIA van de Notificatiedienst | [#1205](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1205) |
 | 3 | Operational readiness / incident-runbook | Bij Logius | MOZa ondersteunt | [#844](https://github.com/MinBZK/MijnOverheidZakelijk/issues/844) |
@@ -61,7 +61,7 @@ Het ontwerp van de NMC zelf staat in [ADR 0024](https://docs.mijnoverheidzakelij
 | 6 | internet.nl-test | Actie nodig | Op het Inway-adres van de NMC, zodra dat er is (#1148) | [#866](https://github.com/MinBZK/MijnOverheidZakelijk/issues/866) |
 | 6 | SSL Labs-test | Actie nodig | Op het Inway-adres van de NMC, zodra dat er is (#1148) | [#1168](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1168) |
 | 6 | `security.txt` | Niet van toepassing | Melden loopt via de `SECURITY.md` van MinBZK. Het bestand staat nu nog in de code (`.well-known/security.txt`) | |
-| 7 | Response headers | Actie nodig | Alleen `nosniff`; vaststellen of de LPC of de Inway hem al zet | [#1172](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1172) |
+| 7 | Response headers | Actie nodig | Headers uit de API Design Rules, in de applicatie. HSTS ook: via FSC zetten de outway en de inway hem niet. De JWKS wijkt bewust af van `no-store` | [#1172](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1172) |
 | 8 | Herleidbaarheid aanroeper | Actie nodig | Nagaan wat Inway en LPC-gateways doorgeven. LDV staat op preview nog uit (`LOGBOEKDATAVERWERKING_ENABLED=false`) | [#1169](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1169) |
 
 ### Beveiliging

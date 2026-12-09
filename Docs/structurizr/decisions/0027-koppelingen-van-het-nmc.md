@@ -11,7 +11,7 @@ Proposed
 * [ADR 0002 Notify Onderzoek](0002-notify-onderzoek.md): NotifyNL als verzendkanaal.
 * [ADR 0010 LDV implementatie](0010-ldv-implementatie.md): verwerkingen van persoonsgegevens worden vastgelegd in het Logboek Dataverwerkingen.
 * [ADR 0018 Afbakening profiel-service en koppelcode](0018-afbakening-profiel-service-en-koppelcode.md): de Profielservice is bij centrale regie de bron van het e-mailadres.
-* [ADR 0020 Standaard afleverstatus-terugkoppeling](0020-standaard-afleverstatus-terugkoppeling.md): CloudEvents, status-query en webhook richting de dienstverlener; FSC op de inkomende richting, niet op de webhook.
+* [ADR 0020 Standaard afleverstatus-terugkoppeling](0020-standaard-afleverstatus-terugkoppeling.md): CloudEvents, status-query en webhook richting de dienstverlener; FSC in beide richtingen, ook op de webhook.
 * [ADR 0021 Twee regie-modellen](0021-twee-regie-modellen-ipv-scenarios.md): wie de contactgegevens aanlevert en wie het contactherstel draagt.
 * [ADR 0024 Georkestreerde state machine met eventlog](0024-georkestreerde-state-machine-met-eventlog.md): de levenscyclus en de componenten waaruit de koppelingen volgen.
 * [ADR 0025 Productiegereedheid van MOZa-backendsystemen](0025-productiegereedheid-backendsystemen.md): afnemers alleen via FSC, naast de inway geen eigen publiek endpoint, secrets in de secretsvoorziening van het hostingplatform. Dat productie van het NMC op de LPC draait, staat in notificatiedocs §14.
@@ -35,7 +35,7 @@ Het NMC heeft de negen koppelingen hieronder en geen andere. Een nieuwe koppelin
 | 2 | NotifyNL | uitgaand | REST (GOV.UK Notify API): e-mail versturen, zoeken op reference, status opvragen | bearer-JWT, ondertekend met het secret uit de API-key van de NotifyNL-service | internet (egress) | gebouwd |
 | 3 | NotifyNL | inkomend | REST `POST /api/nmc/v1/notifynl-callback`, delivery receipt | bearer-token dat bij NotifyNL is geregistreerd | internet (publieke ingress, alleen dit pad) | gebouwd |
 | 4 | Profielservice (zakelijk) | uitgaand | REST `POST /api/profielservice/v1/partij` | afnemer op eigen titel; caller-authenticatie aan de gateway van de Profielservice | binnen de LPC | ophalen gebouwd; ongeldig melden in doelontwerp |
-| 5 | Webhook van de dienstverlener | uitgaand | webhook, CloudEvents (NL GOV) | bearer-JWT (RS256) van het NMC met `aud`; publieke sleutel op `/api/nmc/v1/.well-known/jwks.json` | egress naar de bij onboarding geregistreerde URL; niet over FSC | gebouwd |
+| 5 | Webhook van de dienstverlener | uitgaand | webhook, CloudEvents (NL GOV) | FSC-contract met de dienstverlener (mTLS, OIN); daarnaast een bearer-JWT (RS256) van het NMC met `aud`; publieke sleutel op `/api/nmc/v1/.well-known/jwks.json` | FSC-outway naar de inway van de dienstverlener | webhook gebouwd; FSC in doelontwerp |
 | 6 | PostgreSQL (notificatiedatabase) | uitgaand | JDBC | gebruikersnaam en wachtwoord | binnen de LPC | gebouwd |
 | 7 | Logboek Dataverwerkingen (LDV) | uitgaand | HTTP naar de Clickhouse-endpoint via de logboekdataverwerking-wrapper | gebruikersnaam en wachtwoord | binnen de LPC of naar de omgeving van het LDV | controllers gebouwd, per omgeving aan te zetten; Verzendverwerker in doelontwerp |
 | 8 | Secretsvoorziening van het platform (HashiCorp Vault op de LPC) | uitgaand, bij opstarten | platformafhankelijk | platformidentiteit van de pod | binnen de LPC | nu omgevingsvariabelen; doelontwerp ADR 0024 |
@@ -49,7 +49,7 @@ Het NMC heeft de negen koppelingen hieronder en geen andere. Een nieuwe koppelin
 
 **4. Profielservice.** Bij centrale regie zoekt het NMC binnen de verzendtaak het e-mailadres van de partij op aan de hand van identificatietype, identificatienummer, dienstverlener en dienst. Het identificerend nummer staat versleuteld op de notificatierij tot de wisactie; het e-mailadres wordt niet opgeslagen en is alleen in het geheugen aanwezig tijdens de poging. Een 400, 404 of 422 van de Profielservice geldt als onbekende partij en is terminaal voor de notificatie; een verbindingsfout of 5xx is een storing die de verzendtaak uitstelt zonder een poging te kosten. Het melden van een ongeldig e-mailadres na een `permanent-failure` loopt over dezelfde koppeling en zit in het doelontwerp van ADR 0024. Het NMC roept de Profielservice op eigen titel aan; het draagt geen token van een eindgebruiker. De Profielservice authenticeert haar afnemers aan haar eigen gateway. Of dat verkeer binnen de LPC over FSC loopt, is een open besluit uit ADR 0025.
 
-**5. Webhook van de dienstverlener.** Een dienstverlener kan bij onboarding een webhook-URL laten registreren; in de huidige code staat die URL in het Dienstverlenerregister en is er geen registratie-endpoint. De terugkoppeltaak levert elk event als CloudEvent op die URL, vanaf een eigen leverpositie, met een door het NMC ondertekende JWT waarvan `aud` de webhook-URL is. De URL wordt vóór elke levering op vorm gecontroleerd (alleen https, geen IP-literal, geen interne hostnamen); de controle op het opgeloste adres bij registratie uit ADR 0024 zit in het doelontwerp. Na herhaalde mislukkingen pauzeert de webhook. De dienstverlener verifieert de JWT met de publieke sleutel op het JWKS-endpoint van het NMC. De webhook loopt niet over FSC: FSC past op de inkomende richting, de push gaat de andere kant op (ADR 0020). De feed uit koppeling 1 blijft de basis; de webhook is optioneel.
+**5. Webhook van de dienstverlener.** Een dienstverlener kan bij onboarding een webhook laten registreren. De webhook loopt over FSC (ADR 0020): de dienstverlener biedt hem aan als service op zijn eigen inway en het NMC roept hem aan via zijn outway, onder een contract met de dienstverlener. De terugkoppeltaak levert elk event als CloudEvent, vanaf een eigen leverpositie, met een door het NMC ondertekende JWT waarvan `aud` het OIN van de dienstverlener is. Na herhaalde mislukkingen pauzeert de webhook. De dienstverlener verifieert de JWT met de publieke sleutel op het JWKS-endpoint van het NMC. In de huidige code staat een webhook-URL in het Dienstverlenerregister, is er geen registratie-endpoint en levert de terugkoppeltaak rechtstreeks op die URL, met de webhook-URL als `aud` en een vormcontrole vóór elke levering (alleen https, geen IP-literal, geen interne hostnamen); de levering via de outway zit in het doelontwerp. De feed uit koppeling 1 blijft de basis; de webhook is optioneel.
 
 **6. PostgreSQL.** De notificatiedatabase bevat de state machine, de taken, het eventlog, het Dienstverlenerregister en het verzendbudget; alles wat het NMC onthoudt staat hier, in één transactie per overgang. Schemawijzigingen lopen via Flyway en draaien bij het opstarten van de pod (ADR 0019). Het lezen van de eventfeed van een replica zit in het doelontwerp van ADR 0024; de huidige code heeft één datasource.
 
@@ -74,7 +74,8 @@ Het NMC heeft de negen koppelingen hieronder en geen andere. Een nieuwe koppelin
 * Inkomend vanaf internet: alleen `POST /api/nmc/v1/notifynl-callback`, met rate limiting op de ingress. Dit wijkt af van besluit 5 uit ADR 0025 (naast de inway geen eigen publiek endpoint) en geldt zolang NotifyNL buiten de LPC draait; dat is het open besluit uit ADR 0025. Alle overige paden zijn vanaf internet gesloten.
 * Inkomend via FSC: de dienstverlener-API, inclusief de OpenAPI-spec en het JWKS-endpoint.
 * Inkomend binnen de LPC: health en metrics voor het platform.
-* Uitgaand naar internet: NotifyNL en de geregistreerde webhook-URL's van dienstverleners. Een webhook-URL op een intern adres wordt geweigerd; een egress-NetworkPolicy legt dezelfde grens op netwerkniveau vast.
+* Uitgaand naar internet: NotifyNL.
+* Uitgaand via FSC: de webhooks van dienstverleners, via de outway van de Notificatiedienst naar de inway van de dienstverlener.
 * Uitgaand binnen de LPC: de Profielservice, PostgreSQL, de Clickhouse-endpoint van het LDV, de secretsvoorziening en de JWKS van de IAM-gateway.
 
 ### Secrets in de secretsvoorziening
@@ -89,7 +90,7 @@ Het NMC heeft de negen koppelingen hieronder en geen andere. Een nieuwe koppelin
 | Private sleutel en key-id van de webhook-JWT | koppeling 5 | nieuwe sleutel naast de oude in de JWKS; oude vervalt na de geldigheidsduur van de tokens |
 | Clickhouse-gebruiker en -wachtwoord | koppeling 7 | vrij |
 
-De FSC-certificaten van de inway en de clientcredentials voor de Profielservice horen bij het platform en de FSC-inrichting, niet bij de applicatieconfiguratie.
+De FSC-certificaten van de inway en de outway en de clientcredentials voor de Profielservice horen bij het platform en de FSC-inrichting, niet bij de applicatieconfiguratie.
 
 ### Buiten deze beslissing
 

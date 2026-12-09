@@ -9,7 +9,7 @@ Proposed
 ## Gerelateerde ADRs
 
 * [ADR 0010 LDV implementatie](0010-ldv-implementatie.md): verwerkingen van persoonsgegevens worden vastgelegd in het Logboek Dataverwerkingen.
-* [ADR 0020 Standaard afleverstatus-terugkoppeling](0020-standaard-afleverstatus-terugkoppeling.md): FSC op de inkomende richting, niet op de webhook.
+* [ADR 0020 Standaard afleverstatus-terugkoppeling](0020-standaard-afleverstatus-terugkoppeling.md): FSC in beide richtingen, ook op de webhook.
 * [ADR 0024 Georkestreerde state machine met eventlog](0024-georkestreerde-state-machine-met-eventlog.md): het Dienstverlenerregister en de autorisatie per dienstverlener op basis van het OIN uit het token.
 * [ADR 0027 Koppelingen van het Notificatie Management Component](0027-koppelingen-van-het-nmc.md): de dienstverleners roepen het NMC aan over de FSC-inway.
 * [ADR 0029 FSC-ontsluiting van het NMC via internet](0029-fsc-ontsluiting-nmc-via-internet.md): de toegang steunt volledig op FSC.
@@ -73,7 +73,7 @@ Deze keuze wordt heroverwogen zodra het NMC aanroepers krijgt die namens een and
 * Een nieuwe dienstverlener of een gewijzigd regie-model is een mutatie in het Dienstverlenerregister, geen policywijziging in een PAP.
 * Het NMC schrijft naast het LDV een tweede logboek, het ADL. De weigering van een verzoek staat daarmee niet alleen in de applicatielog.
 * Bij centrale regie is het NMC afnemer van de Profielservice. Als het ADL ook voor afnemers geldt, logt het NMC zijn besluit om het verzoek te doen op dezelfde wijze. Of de Profielservice het doel van de verwerking in de context van het verzoek verwacht, hangt af van haar eigen toegangsinrichting.
-* De koppelingen die niet over FSC lopen, de NotifyNL-callback en de webhook naar de dienstverlener, vallen buiten deze ADR; hun authenticatie staat in ADR 0027.
+* De NotifyNL-callback loopt niet over FSC en valt buiten deze ADR. Bij de webhook naar de dienstverlener, die over FSC loopt, is het NMC de afnemer en autoriseert de dienstverlener de aanroep; ook die valt buiten deze ADR. De authenticatie van beide staat in ADR 0027.
 * De bijlage *Logging, Toegang en Doelbinding* (§5 en §6) en de profielservicedocs beschrijven FTV als tokenuitwisseling en noemen het FSC-toegangstoken "FTV-token". Voor het NMC geldt de terminologie uit besluit 4.
 
 Kanttekening: NLGov AuthZEN ligt bij Forum Standaardisatie ter beoordeling. Na opname op de pas-toe-of-leg-uitlijst valt een nieuwe autorisatievoorziening voor het NMC onder pas toe of leg uit; deze ADR is dan de uitleg.

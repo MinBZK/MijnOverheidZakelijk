@@ -1,37 +1,46 @@
 name: "Story/Taak template (NL)"
 description: "Maak een nieuwe Story of Taak aan"
-title: "[Story / Taak] "
 labels: ["Story", "Taak", "Turing-Team", "Lovelace", "Lamarr", "refine"]
 assignees: []
 body:
   - type: textarea
-    id: waarom
+    id: omschrijving
     attributes:
-      label: Waarom
-      description: Leg in één of enkele zinnen uit waarom dit ticket relevant is
+      label: Omschrijving
+      value: |
+        Als [gebruiker, team of organisatie]
+        Wil ik / willen we [iets kunnen, hebben of weten]
+        Zodat [meerwaarde, of het besluit dat we kunnen nemen]
     validations:
       required: true
-  - type: textarea
-    id: wat
+  - type: markdown
     attributes:
-      label: Wat
-      description: "Leg in enkele zinnen uit wat het doel is van dit ticket:"
+      value: |
+        "Als" mag een gebruiker zijn, maar ook een team of organisatie. Bijvoorbeeld:
+        - Als ondernemer wil ik mijn e-mailadres wijzigen, zodat ik berichten op het juiste adres ontvang
+        - Als MOZa willen we weten wat aansluiten op DigiD vraagt, zodat we kunnen besluiten of we ermee verdergaan
+  - type: textarea
+    id: context
+    attributes:
+      label: Context / Toelichting
+      description: |
+        Zet hier wat iemand moet weten om dit ticket op te pakken. Denk hierbij aan:
+        - Achtergrond: de aanleiding, of wat we al weten over dit onderwerp
+        - Samenhang met andere tickets, bijv. "bouwt voort op #123" of "nodig voor #456"
+        - Beschikbare documentatie, bijv. eerder onderzoek, ontwerpen, verslagen of genomen besluiten
+        - Bredere overheidscontext, bijv. wetgeving, standaarden of wat andere organisaties al doen
     validations:
-      required: true
-  - type: textarea
-    id: achtergrond_informatie
-    attributes:
-      label: Achtergrond informatie
-      description: Hier kan achtergrond informatie komen
+      required: false
   - type: textarea
     id: acceptatiecriteria
     attributes:
       label: Acceptatiecriteria
       description: |
-        Geeft concreet weer wanneer de story 'af' is - dit zijn daarmee de toetsingscriteria. Denk hierbij aan:
-        - Functionaliteit X werkt als onderdeel applicatie Y
-        - Functionaliteit X is getest - en dit is vastgelegd in het ticket
-        - Automatische testen zijn voor Functionaliteit X zijn toegevoegd in de pipeline
-        - Stories om Functionaliteit X te realiseren zijn aangemaakt én gelinked in deze story
+        Geeft concreet weer wanneer het ticket 'af' is. Dit zijn daarmee de toetsingscriteria. Denk hierbij aan:
+        - Functionaliteit X werkt als onderdeel van applicatie Y en is getest
+        - De onderzoeksvraag is beantwoord en de bevindingen zijn gelinkt aan dit ticket
+        - Er ligt een advies of besluit over het vervolg
+        - Het ontwerp of document is besproken met betrokkenen en de feedback is verwerkt
+        - Eventuele vervolgstories zijn aangemaakt en gelinkt aan dit ticket
     validations:
       required: true

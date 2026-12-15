@@ -78,7 +78,7 @@ Daarnaast zijn een aantal punten geen technische keuze van het bouwende team, ma
 22. **Elk systeem is observeerbaar.** Elk systeem levert health endpoints, metrics en de alarmen uit zijn kwaliteitseisen, aangesloten op de observability-voorziening van het hostingplatform.
 23. **Expand/contract geldt per release, niet per script.** Een `DROP` landt pas in een release ná de release waarin niets de kolom of tabel nog leest, zodat een rollback van één release altijd mogelijk is.
 24. **Release en rollback volgen ADR 0022.** Elk teamlid mag releasen via PR, review en CI. Een rollback gaat terug naar de digest van de vorige versie. Per systeem wordt vastgelegd wie tot een rollback besluit, binnen welke termijn en wat het escalatiepad is.
-25. **Productie draait op een geteste deploy-pipeline.** Hetzelfde artefact gaat van pre-productie naar productie: een image dat buiten productie is gebouwd, getest en in het register van het platform is geplaatst, wordt voor productie niet opnieuw gebouwd. Pas als die route getest is, klopt de aanname dat er geen verschil is tussen pre-prod- en prod-code.
+25. **Productie draait op een geteste deploy-pipeline.** Productie draait hetzelfde image als pre-productie. Dat image wordt één keer gebouwd en getest, en in het register van het platform gezet; voor productie wordt het niet opnieuw gebouwd. Pas als die route getest is, draaien pre-productie en productie aantoonbaar dezelfde code.
 
 ## Open besluiten
 

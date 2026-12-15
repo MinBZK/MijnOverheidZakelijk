@@ -2,7 +2,7 @@
 
 Stand per 2026-12-01. Dit document wordt bijgewerkt zolang de stories lopen.
 
-Dit document past [ADR 0025 Productiegereedheid van MOZa-backendsystemen](https://docs.mijnoverheidzakelijk.nl/main/decisions/25/) toe op de Notificatie Management Component (NMC). Per besluit uit die ADR staat hier wat de NMC ermee doet, in welke story en met welke status. Productie is gepland op de LPC, maar de ondersteuning daarvoor is bevroren tot juli 2027. Punten die alleen voor de LPC gelden, staan daarom op *Geparkeerd (LPC)*. Tot nu toe draait de NMC alleen op ZAD, als preview per pull request en als `stable`-omgeving op `main`.
+Dit document past [ADR 0025 Productiegereedheid van MOZa-backendsystemen](https://docs.mijnoverheidzakelijk.nl/main/decisions/25/) toe op de Notificatie Management Component (NMC). Per besluit uit die ADR staat hier wat de NMC ermee doet, in welke story en met welke status. De NMC gaat naar productie, maar voorlopig niet op de LPC: productie op de LPC ligt stil. Punten die alleen voor de LPC gelden, staan daarom op *Geparkeerd (LPC)*. Tot nu toe draait de NMC alleen op ZAD, als preview per pull request en als `stable`-omgeving op `main`.
 
 Het ontwerp van de NMC zelf staat in [ADR 0024](https://docs.mijnoverheidzakelijk.nl/main/decisions/24/).
 
@@ -40,7 +40,7 @@ Bij **decentrale regie** levert de DV het contactadres zelf mee; bij **centrale 
 - **Actie nodig**: moet nog gebeuren of belegd worden vóór productie
 - **Besluit nodig**: vraagt een keuze, zie *Open besluiten*
 - **Bij Logius**: wordt door Logius opgepakt; de NMC levert input
-- **Geparkeerd (LPC)**: geldt alleen voor de LPC en wacht tot de ondersteuning daar wordt hervat
+- **Geparkeerd (LPC)**: geldt alleen voor de LPC en wacht tot productie op de LPC weer doorgaat
 - **Niet van toepassing**: vervalt op grond van het besluit; de story kan in refinement worden afgesloten
 
 ### Toepasbaarheid
@@ -56,7 +56,7 @@ Bij **decentrale regie** levert de DV het contactadres zelf mee; bij **centrale 
 
 | Besluit | Item | Status | Toelichting | Story |
 | --- | --- | --- | --- | --- |
-| 4 | Hostingplatform | Aanwezig | Productie is gepland op de LPC; de ondersteuning daarvoor is bevroren tot juli 2027 | |
+| 4 | Hostingplatform | Aanwezig | Productie op de LPC ligt voorlopig stil; dat geldt niet voor de productie-uitrol van de NMC zelf | |
 | 4 | LPC-onboarding | Geparkeerd (LPC) | Gitlab-project, Harbor, namespace, Vault-tenant, managed Postgres. Eerste teamlid heeft toegang tot GitLab en Harbor, Vault nog te verifiëren; overige teamleden zijn bezig | [#961](https://github.com/MinBZK/MijnOverheidZakelijk/issues/961) |
 | 4, 5 | Opname in LPC-loadbalancer & hosting-allowlist | Geparkeerd (LPC) | In refinement: wat blijft nodig nu de NMC alleen via de FSC-Inway bereikbaar is? | [#1165](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1165) |
 | 5 | Domein melden bij Min AZ | Besluit nodig | Te onderzoeken (BA); open besluit in ADR 0025 | [#1149](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1149) |

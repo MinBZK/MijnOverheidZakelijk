@@ -25,7 +25,7 @@ Het ontwerp van de NMC zelf staat in [ADR 0024](https://docs.mijnoverheidzakelij
 | Besluit | Waarom open | Story |
 | --- | --- | --- |
 | Domeinnaam | Wordt uitgewerkt in de context van FSC: het adres waaronder de Inway de NMC ontsluit | [#1148](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1148) |
-| NotifyNL via FSC of via het platform? | NotifyNL is geen MOZa-component, maar komt naar verwachting ook binnen de LPC te draaien. ADR 0024 gaat nog uit van verkeer over het publieke internet: NotifyNL pusht de receipts vanaf internet en de NMC roept NotifyNL aan met een HS256-JWT. Zolang NotifyNL geen FSC spreekt, is de receipt-callback de uitzondering uit besluit 5 van ADR 0025. ADR 0024 wordt bijgewerkt zodra dit besloten is | — |
+| NMC en NotifyNL in hetzelfde cluster? | De NMC en NotifyNL zijn onderdelen van de Notificatiedienst. Het uitgangspunt is dat ze in hetzelfde cluster draaien; dan is FSC tussen de twee niet nodig (besluit 5 van ADR 0025). Nu draait NotifyNL daarbuiten en loopt het verkeer over het publieke internet: NotifyNL meldt afleverstatussen op de publieke receipt-callback van de NMC, en de NMC roept NotifyNL aan met een HS256-JWT (ADR 0024). Blijven ze in verschillende clusters draaien, dan wordt opnieuw bekeken of FSC nodig is; mTLS is dan in elk geval nodig. ADR 0024 wordt bijgewerkt zodra dit besloten is | — |
 | Valt de NMC onder de Cyberbeveiligingswet? | Vraagt juridische/compliance-input (besluit 13) | [#1202](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1202) |
 | Wie besluit tot rollback | ADR 0022 legt de mechaniek vast, niet wie besluit en binnen welke termijn (besluit 24) | [#1249](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1249) |
 | RTO en RPO | Bepalen de back-upfrequentie en de herstelvoorzieningen (besluit 10) | [#1170](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1170) |
@@ -44,7 +44,7 @@ Het ontwerp van de NMC zelf staat in [ADR 0024](https://docs.mijnoverheidzakelij
 
 | Besluit | Item | Status | Toelichting | Story |
 | --- | --- | --- | --- | --- |
-| 1 | F12-inspectie, Piwik, Websiteregister, WCAG | Niet van toepassing | Swagger UI staat aan in de images die op ZAD draaien, ook op `stable` en `pentest` (`-Dquarkus.swagger-ui.always-include=true`) | |
+| 1 | F12-inspectie, Piwik, Websiteregister, WCAG | Niet van toepassing | Swagger UI staat aan in alle images in de ZAD-projecten van de NMC (`-Dquarkus.swagger-ui.always-include=true`) | |
 | 3 | DPIA | Bij Logius | Op niveau van de Notificatiedienst | [#1204](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1204) |
 | 3 | Verwerkersovereenkomsten, verwerkingsregister, betrokkenenrechten | Bij Logius | Wacht op de DPIA van de Notificatiedienst | [#1205](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1205) |
 | 3 | Operational readiness / incident-runbook | Bij Logius | MOZa ondersteunt | [#844](https://github.com/MinBZK/MijnOverheidZakelijk/issues/844) |
@@ -62,7 +62,7 @@ Het ontwerp van de NMC zelf staat in [ADR 0024](https://docs.mijnoverheidzakelij
 | 6 | SSL Labs-test | Actie nodig | Op het Inway-adres van de NMC, zodra dat er is (#1148) | [#1168](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1168) |
 | 6 | `security.txt` | Niet van toepassing | Melden loopt via de `SECURITY.md` van MinBZK. Het bestand staat nu nog in de code (`.well-known/security.txt`) | |
 | 7 | Response headers | Actie nodig | Headers uit de API Design Rules, in de applicatie. HSTS ook: via FSC zetten de outway en de inway hem niet. De JWKS wijkt bewust af van `no-store` | [#1172](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1172) |
-| 8 | Herleidbaarheid aanroeper | Actie nodig | Nagaan wat Inway en LPC-gateways doorgeven. LDV staat op preview nog uit (`LOGBOEKDATAVERWERKING_ENABLED=false`) | [#1169](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1169) |
+| 8 | Herleidbaarheid aanroeper | Actie nodig | Nagaan wat Inway en LPC-gateways doorgeven. LDV staat in de ZAD-projecten van de NMC nog uit (`LOGBOEKDATAVERWERKING_ENABLED=false`) | [#1169](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1169) |
 
 ### Beveiliging
 

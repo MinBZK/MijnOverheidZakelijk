@@ -25,7 +25,7 @@ Het ontwerp van de NMC zelf staat in [ADR 0024](https://docs.mijnoverheidzakelij
 | Besluit | Waarom open | Story |
 | --- | --- | --- |
 | Domeinnaam | Wordt uitgewerkt in de context van FSC: het adres waaronder de Inway de NMC ontsluit | [#1148](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1148) |
-| NotifyNL via FSC of via het platform? | NotifyNL komt naar verwachting ook binnen de LPC te draaien (open besluit in ADR 0025). ADR 0024 gaat nog uit van verkeer over het publieke internet: NotifyNL pusht de receipts vanaf internet en de NMC roept NotifyNL aan met een HS256-JWT. ADR 0024 wordt bijgewerkt zodra dit besloten is | — |
+| NotifyNL via FSC of via het platform? | NotifyNL is geen MOZa-component, maar komt naar verwachting ook binnen de LPC te draaien. ADR 0024 gaat nog uit van verkeer over het publieke internet: NotifyNL pusht de receipts vanaf internet en de NMC roept NotifyNL aan met een HS256-JWT. Zolang NotifyNL geen FSC spreekt, is de receipt-callback de uitzondering uit besluit 5 van ADR 0025. ADR 0024 wordt bijgewerkt zodra dit besloten is | — |
 | Valt de NMC onder de Cyberbeveiligingswet? | Vraagt juridische/compliance-input (besluit 13) | [#1202](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1202) |
 | Wie besluit tot rollback | ADR 0022 legt de mechaniek vast, niet wie besluit en binnen welke termijn (besluit 24) | [#1249](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1249) |
 | RTO en RPO | Bepalen de back-upfrequentie en de herstelvoorzieningen (besluit 10) | [#1170](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1170) |

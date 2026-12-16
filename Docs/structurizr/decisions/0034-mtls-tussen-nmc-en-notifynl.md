@@ -10,7 +10,7 @@ Proposed
 
 * [ADR 0002 Notify Onderzoek](0002-notify-onderzoek.md): NotifyNL als verzendkanaal.
 * [ADR 0024 Georkestreerde state machine met eventlog](0024-georkestreerde-state-machine-met-eventlog.md): de twee koppelingen met NotifyNL en hun authenticatie met een JWT en een bearer-token. Deze ADR vervangt de zin "De authenticatie richting NotifyNL is een JWT, geen mTLS" uit de Consequences van ADR 0024.
-* [ADR 0025 Productiegereedheid van MOZa-backendsystemen](0025-productiegereedheid-backendsystemen.md): besluit 5 (naast de inway geen eigen publiek bereikbaar endpoint), besluit 10 (BIO-toetsing als formele toets) en het open besluit of verkeer tussen componenten via FSC loopt, met NotifyNL als voorbeeld.
+* [ADR 0025 Productiegereedheid van MOZa-backendsystemen](0025-productiegereedheid-backendsystemen.md): besluit 5 (naast de inway geen eigen publiek bereikbaar endpoint), besluit 10 (BIO-toetsing als formele toets). Volgens besluit 5 is FSC binnen één dienst niet nodig zolang de onderdelen in hetzelfde cluster draaien; draaien ze in verschillende clusters, dan wordt dat opnieuw bekeken. Deze ADR doet dat voor het NMC en NotifyNL.
 * [ADR 0027 Koppelingen van het Notificatie Management Component](0027-koppelingen-van-het-nmc.md): de koppelingen 2 en 3 met NotifyNL.
 * [ADR 0029 FSC-ontsluiting van het NMC via internet](0029-fsc-ontsluiting-nmc-via-internet.md): het netwerk telt niet als beveiligingsmaatregel.
 * [ADR 0032 Beheer van TLS-certificaten](0032-acme-voor-certificaatbeheer.md): cert-manager voor uitgifte en vernieuwing van certificaten, en de bewaking van vervaldata.
@@ -66,7 +66,7 @@ Niet gekozen. FSC is de ontsluiting naar afnemers van een backendsysteem. Het NM
 ## Consequences
 
 * De authenticatie van beide koppelingen steunt op twee factoren: het certificaat op de verbinding en het secret in het verzoek. Een gelekte API-key of een gelekt callback-token is zonder de private sleutel niet bruikbaar.
-* Voor de koppeling tussen het NMC en NotifyNL is het open besluit uit ADR 0025 hiermee genomen: dit verkeer loopt niet over FSC. Voor de overige koppelingen tussen componenten blijft dat besluit open.
+* Het verkeer tussen het NMC en NotifyNL loopt niet over FSC, ook nu ze in verschillende clusters draaien (ADR 0025, besluit 5).
 * Er komt een eigen CA bij. Wie de private sleutel van die CA beheert, wordt vastgelegd in het cryptografiebeleid, zoals de BIO vraagt. De vervaldata van de CA en van de certificaten vallen onder de bewaking uit ADR 0032.
 * De koppeling hangt af van cert-manager op het platform en van de uitwisseling van CA-certificaten met het beheerteam van NotifyNL.
 * Een verlopen of geweigerd certificaat stopt het verzenden en de delivery receipts tegelijk. Het NMC behandelt dat als een storing bij NotifyNL: de verzendtaken wachten en worden hervat, en de Afleverstatus-navraag haalt de statussen op van pogingen waarvoor geen receipt is binnengekomen.

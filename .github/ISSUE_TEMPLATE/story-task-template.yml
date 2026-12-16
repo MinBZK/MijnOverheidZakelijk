@@ -4,25 +4,49 @@ labels: ["Story", "Taak", "Turing-Team", "Lovelace", "Lamarr", "refine"]
 assignees: []
 body:
   - type: textarea
-    id: omschrijving
+    id: introductie
     attributes:
-      label: Omschrijving
-      value: |
-        Als [gebruiker, team of organisatie]
-        Wil ik / willen we [iets kunnen, hebben of weten]
-        Zodat [meerwaarde, of het besluit dat we kunnen nemen]
-    validations:
-      required: true
-  - type: markdown
-    attributes:
-      value: |
-        "Als" mag een gebruiker zijn, maar ook een team of organisatie. Bijvoorbeeld:
+      label: Introductie
+      description: |
+        Suggestie: vat het ticket samen in één zin. Handig bij functionele of onderzoekende tickets; bij technisch werk kun je dit overslaan. Bijvoorbeeld:
         - Als ondernemer wil ik mijn e-mailadres wijzigen, zodat ik berichten op het juiste adres ontvang
         - Als MOZa willen we weten wat aansluiten op DigiD vraagt, zodat we kunnen besluiten of we ermee verdergaan
+      placeholder: "Als [gebruiker, team of organisatie] wil ik [...], zodat [...]"
+    validations:
+      required: false
   - type: textarea
-    id: context
+    id: waarom
     attributes:
-      label: Context / Toelichting
+      label: Waarom
+      description: Leg in één of enkele zinnen uit waarom dit ticket relevant is
+    validations:
+      required: true
+  - type: textarea
+    id: wat
+    attributes:
+      label: Wat
+      description: "Leg in enkele zinnen uit wat het doel is van dit ticket:"
+    validations:
+      required: true
+  - type: textarea
+    id: acceptatiecriteria
+    attributes:
+      label: Acceptatiecriteria
+      description: |
+        Geeft concreet weer wanneer de story 'af' is - dit zijn daarmee de toetsingscriteria. Denk hierbij aan:
+        - Functionaliteit X werkt als onderdeel van applicatie Y
+        - Functionaliteit X is getest - en dit is vastgelegd in het ticket
+        - Automatische testen voor Functionaliteit X zijn toegevoegd in de pipeline
+        - Stories om Functionaliteit X te realiseren zijn aangemaakt én gelinkt in deze story
+        - De onderzoeksvraag is beantwoord en de bevindingen zijn gelinkt aan dit ticket
+        - Er ligt een advies of besluit over het vervolg
+        - Het ontwerp of document is besproken met betrokkenen en de feedback is verwerkt
+    validations:
+      required: true
+  - type: textarea
+    id: achtergrond_informatie
+    attributes:
+      label: Achtergrond informatie
       description: |
         Zet hier wat iemand moet weten om dit ticket op te pakken. Denk hierbij aan:
         - Achtergrond: de aanleiding, of wat we al weten over dit onderwerp
@@ -31,16 +55,3 @@ body:
         - Bredere overheidscontext, bijv. wetgeving, standaarden of wat andere organisaties al doen
     validations:
       required: false
-  - type: textarea
-    id: acceptatiecriteria
-    attributes:
-      label: Acceptatiecriteria
-      description: |
-        Geeft concreet weer wanneer het ticket 'af' is. Dit zijn daarmee de toetsingscriteria. Denk hierbij aan:
-        - Functionaliteit X werkt als onderdeel van applicatie Y en is getest
-        - De onderzoeksvraag is beantwoord en de bevindingen zijn gelinkt aan dit ticket
-        - Er ligt een advies of besluit over het vervolg
-        - Het ontwerp of document is besproken met betrokkenen en de feedback is verwerkt
-        - Eventuele vervolgstories zijn aangemaakt en gelinkt aan dit ticket
-    validations:
-      required: true

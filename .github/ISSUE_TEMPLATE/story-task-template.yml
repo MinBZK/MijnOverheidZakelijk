@@ -4,9 +4,9 @@ labels: ["Story", "Taak", "Turing-Team", "Lovelace", "Lamarr", "refine"]
 assignees: []
 body:
   - type: textarea
-    id: introductie
+    id: meerwaarde
     attributes:
-      label: Introductie
+      label: Meerwaarde voor stakeholders
       description: |
         Suggestie: vat het ticket samen in één zin. Handig bij functionele of onderzoekende tickets; bij technisch werk kun je dit overslaan. Bijvoorbeeld:
         - Als ondernemer wil ik mijn e-mailadres wijzigen, zodat ik berichten op het juiste adres ontvang

@@ -8,7 +8,7 @@ body:
     attributes:
       label: Meerwaarde voor stakeholders
       description: |
-        Suggestie: vat het ticket samen in één zin. Handig bij functionele of onderzoekende tickets; bij technisch werk kun je dit overslaan. Bijvoorbeeld:
+        Suggestie: beschrijf in één zin voor wie dit ticket waarde heeft en wat het oplevert. Handig bij functionele of onderzoekende tickets; bij technisch werk kun je dit overslaan. Bijvoorbeeld:
         - Als ondernemer wil ik mijn e-mailadres wijzigen, zodat ik berichten op het juiste adres ontvang
         - Als MOZa willen we weten wat aansluiten op DigiD vraagt, zodat we kunnen besluiten of we ermee verdergaan
       placeholder: "Als [gebruiker, team of organisatie] wil ik [...], zodat [...]"

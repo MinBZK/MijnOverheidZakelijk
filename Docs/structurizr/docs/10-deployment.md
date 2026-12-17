@@ -2,11 +2,7 @@
 
 ### Branching strategie
 
-We werken trunk-based. `main` is de enige langlevende branch: elke wijziging wordt in een korte feature-branch ontwikkeld en na review via een pull request met squash merge naar `main` gebracht. Er is geen `develop`-branch en geen vaste `release/x.x.x`-stap. Een release is een tag op een commit in `main`. Voor de componenten op ZAD rolt een merge naar `main` de wijziging uit naar de `stable`-omgeving.
-
-Een `release/x.y`-branch wordt alleen aangemaakt wanneer een versie die al in productie draait gepatcht moet worden terwijl `main` al verder is. Die branch wordt afgetakt van de betreffende tag, ontvangt de fix via cherry-pick, en levert een patch-release op; dezelfde fix gaat ook naar `main`.
-
-Omdat de titel van de pull request bij squash het commitonderwerp wordt, is die titel de plaats waar de aard van de wijziging wordt vastgelegd, volgens Conventional Commits. Zie [ADR 0022](/workspace/decisions#22) voor de onderbouwing en voor de afspraken over versienummering, publiceren en release-documentatie.
+De branchingstrategie staat in paragraaf 3 van [ADR 0022](/workspace/decisions#22), samen met de afspraken over versienummering, publiceren en release-documentatie.
 
 ### Omgevingen
 

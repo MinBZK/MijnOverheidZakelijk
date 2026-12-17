@@ -105,4 +105,4 @@ Bij **decentrale regie** levert de DV het contactadres zelf mee; bij **centrale 
 | 23 | Migratieveiligheid | Actie nodig | De breuk in de rollback bij de release van de 1150-stack is op 2026-09-28 geaccepteerd, tot de eerste release met echte notificaties | [#1246](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1246) |
 | 24 | Rollback-besluit en escalatiepad | Besluit nodig | | [#1249](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1249) |
 | 24 | Release-automatisering (pilot) | Actie nodig | De NMC is de pilotrepository voor ADR 0022 | [#1187](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1187) |
-| 25 | Pipeline naar de LPC | Geparkeerd (LPC) | Van GitHub via de LPC-GitLab naar Harbor; overlapt met ADR 0022 O1 | [#1199](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1199) |
+| 25 | Pipeline naar de LPC | Geparkeerd (LPC) | Route getest: kopieert het image op digest van GHCR naar Harbor van de LPC, zonder opnieuw te bouwen; beantwoordt ADR 0022 O1. Inrichting voor releases volgt | [#1199](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1199) |

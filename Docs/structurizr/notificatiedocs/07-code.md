@@ -7,59 +7,73 @@ De broncode van het NMC staat op GitHub: [MinBZK/moza-notificatiemanagementcompo
 | Component          | Technologie                                        | Versie |
 |--------------------|----------------------------------------------------|--------|
 | Runtime            | Java                                               | 25     |
-| Framework          | Quarkus                                            | 3.35.1 |
+| Framework          | Quarkus                                            | 3.40.1.2 |
 | Build tool         | Maven                                              | -      |
 | ORM                | Hibernate ORM met Panache (repository pattern)     | -      |
 | Databasemigraties  | Flyway                                             | -      |
-| Database           | PostgreSQL (H2 in tests)                           | -      |
-| API-contracten     | SmallRye OpenAPI + OpenAPI Generator (server-interfaces en uitgaande clients) | - |
-| Uitgaande JWT      | SmallRye JWT Build (NotifyNL-authenticatie)        | -      |
-| Foutafhandeling    | Quarkus HTTP Problem (RFC 9457)                    | -      |
-| Health             | SmallRye Health                                    | -      |
+| Database           | PostgreSQL                                         | 18     |
+| API-contracten     | SmallRye OpenAPI                                   | -      |
+| Server-interfaces  | OpenAPI Generator (Maven-plugin)                   | 7.28.0 |
+| Uitgaande clients  | Quarkus OpenAPI Generator                          | 2.17.0-lts |
+| JWT                | SmallRye JWT Build (NotifyNL en webhook), jose4j (controle van het FSC-toegangstoken) | - |
+| Foutafhandeling    | Quarkus HTTP Problem (RFC 9457)                    | 3.38.2 |
+| Health en metrics  | SmallRye Health, Micrometer met Prometheus         | -      |
 | Container image    | Jib                                                | -      |
-| Verwerkingslogging | LDV-wrapper (logboekdataverwerking-wrapper)        | -      |
+| Verwerkingslogging | LDV-wrapper (logboekdataverwerking-wrapper)        | 1.1.0  |
+
+Een streepje betekent dat de versie uit het Quarkus-platform of de build volgt.
 
 ### Pakketstructuur
 
-De broncode volgt een gelaagde pakketstructuur onder `nl.rijksoverheid.moz.nmc`:
+De broncode staat onder `nl.rijksoverheid.moz.nmc`:
 
-| Pakket                   | Verantwoordelijkheid                                                                                     |
-|--------------------------|----------------------------------------------------------------------------------------------------------|
-| `controller`             | REST-endpoints van de business-API (centrale en decentrale intake) en de API-Version responsefilter      |
-| `service`                | Aanname en verzending, de overgangsfunctie, de receiptverwerking en de mapping van berichttype naar NotifyNL-template |
-| `domain`                 | De entiteiten notificatie, poging en event, de statussen en de toegestane overgangen                     |
-| `repository`             | Toegang tot het Notificatieregister, inclusief het claimen van verlopen notificaties voor de retentiejob |
-| `job`                    | Retentiejob die notificaties na de bewaartermijn in batches verwijdert, met cascade naar de pogingen      |
-| `client.notifynl`        | Verzendadapter naar NotifyNL, inclusief de JWT-opbouw per aanroep                                        |
-| `client.profielservice`  | Adapter die de contactvoorkeur bij de Profielservice ophaalt                                             |
-| `client.consumentcallback` | Statusterugkoppeling naar de aanroeper als CloudEvents-webhook met retries                             |
-| `notifynlcallback`       | Inkomende NotifyNL delivery receipts: controller en bearer-token-authenticatiefilter                     |
-| `helper`                 | Pseudonimisering met keyed HMAC en hulpfuncties voor RFC 9457-responses                                  |
+| Pakket                   | Verantwoordelijkheid                                                                  |
+|--------------------------|---------------------------------------------------------------------------------------|
+| `controller`             | REST-endpoints voor de dienstverlener, het filter voor het FSC-toegangstoken en de responsefilters |
+| `notifynlcallback`       | Inkomende NotifyNL delivery receipts: controller en filter voor het bearer-token       |
+| `service`                | De overgangsfunctie, het verzendbeleid en de berichttypen                              |
+| `service.aanname`        | Aanname van een notificatie: quotum, herhaalde aanvraag, versleuteling en eerste taak  |
+| `service.toegang`        | Controle van het FSC-toegangstoken en de dienstverlener van de aanroep                 |
+| `service.taak`           | Claimen van taken, het verzendbudget en het contract van een taakhandler               |
+| `service.verzending`     | Verzendtaak en navraagtaak                                                             |
+| `service.receipt`        | Opslaan en verwerken van receipts, en het vaststellen van de bezorging                 |
+| `service.feed`           | De eventfeed, de bevestiging en de aanroeplimiet                                       |
+| `service.webhook`        | Terugkoppeltaak, controle van de webhook-URL en ondertekening                          |
+| `service.sleutel`        | Versleuteling per notificatie en de KEK                                                |
+| `service.onderhoud`      | Wistaak, controletaak, onderhoudstaak en het beheer van de partities                   |
+| `job`                    | De worker die per taaksoort taken ophaalt en uitvoert                                  |
+| `domain`                 | De entiteiten, de statussen en de toegestane overgangen                                |
+| `repository`             | Toegang tot de database                                                                |
+| `client.notifynl`        | Adapter naar NotifyNL, inclusief de JWT-opbouw per aanroep                             |
+| `client.profielservice`  | Adapter die het e-mailadres bij de Profielservice ophaalt                              |
+| `client.webhook`         | Adapter die CloudEvents aflevert op de webhook van de dienstverlener                   |
+| `config`                 | Getypeerde configuratie en de controle daarvan bij het opstarten                       |
+| `helper`, `validation`   | Pseudonimisering met keyed HMAC, RFC 9457-responses en validatie van berichtgegevens   |
 
-De takentabel, de herverzending, de reconciler, de eventfeed en het status-endpoint uit hoofdstuk 6 zijn nog niet gebouwd.
+### Klassen
 
-### Klassen (doelontwerp ADR 0024)
-
-De componenten uit hoofdstuk 6 werken uit tot de klassen hieronder. Dit is het doelontwerp van [ADR 0024](/workspace/decisions#24); de pakketstructuur hierboven beschrijft de huidige code. Klassen die blijven bestaan houden hun naam (`NotifyNLVerzendAdapter`, `ProfielServiceAdapter`, `NotifyNLCallbackController`, `ConsumentCallbackAdapter`, `HashHelper`, `NotificatieRepository`). De orchestrator `NotificatieService` vervalt; zijn verantwoordelijkheden verdelen zich over de aanname, de overgangsfunctie en de taakhandlers. De mechanismen hieronder (`SKIP LOCKED`, `xid8`, de trigger, partities) zijn niet op H2 te testen; de tests van het doelontwerp draaien op een embedded PostgreSQL.
+De componenten uit hoofdstuk 6 bestaan uit deze klassen:
 
 | Component (hoofdstuk 6) | Klassen |
 |---|---|
-| Centrale-notificatie-controller, Decentrale-notificatie-controller | `CentraleNotificatieController`, `DecentraleNotificatieController`, `AannameService`, `Templateregister` |
-| Dienstverlenerregister | `Dienstverlenerregister`, `Dienstverlener`, `DienstverlenerRepository` |
-| Notificatiestatus-controller | `NotificatieStatusController` |
-| Notificatiestatus-feed | `EventfeedController`, `Eventfeed`, `Cursor`, `Bevestiging` |
-| Afleverstatus-callback | `NotifyNLCallbackController`, `InkomendEventOpslag` |
-| Statusbeheer | `Overgangsfunctie`, `Overgangsregels`, `OvergangUitkomst`, `ReceiptVerwerker` |
-| Verzendverwerker | `TaakWorker`, `TaakClaimer`, `Verzendbudget`, `TaakHandler` en zijn negen implementaties, `Verwerkingslog` |
-| Afleverstatus-navraag | `Reconciler` |
-| Notificatiestatus-webhook | `TerugkoppelTaakHandler`, `WebhookDispatcher`, `Webhookpositie`, `ConsumentCallbackAdapter` |
-| Sleutelbeheer | `Sleutelbeheer`, `HashHelper` |
+| Toegangscontrole | `FscToegangFilter`, `FscTokenValidator`, `AanroeperDvProvider` |
+| Centrale-notificatie-controller, Decentrale-notificatie-controller | `CentraleNotificatieController`, `DecentraleNotificatieController`, `AannameService`, `BerichtType` |
+| Dienstverlenerregister | `Dienstverlener`, `DienstverlenerRepository` |
+| Notificatiestatus-feed | `EventfeedController`, `Eventfeed`, `Aanroeplimiet`, `Cursor`, `Bevestiging` |
+| Afleverstatus-callback | `NotifyNLCallbackController`, `NotifyNLCallbackAuthFilter`, `ReceiptOpslag` |
+| Statusbeheer | `Overgangsfunctie`, `Overgangsregels`, `OvergangUitkomst` |
+| Verzendverwerker | `TaakWorker`, `TaakClaimer`, `Verzendbudget`, `Verzendbeleid`, `TaakHandler` en zijn acht implementaties, `ReceiptVerwerker`, `EventlogPartitiebeheer` |
+| Afleverstatus-navraag | `NotifyNLNavraagTaakHandler`, `NotifyNLNavraagmomenten` |
+| Notificatiestatus-webhook | `TerugkoppelTaakHandler`, `WebhookUrlValidator`, `WebhookDispatcher`, `WebhookSleutel`, `WebhookAdapter`, `Webhookpositie`, `SleutelsController` |
+| Sleutelbeheer | `Sleutelbeheer`, `KekProvider`, `ConfigKekProvider`, `KekOpstartcontrole` |
 | Profielservice-adapter | `ProfielServiceAdapter` |
-| Verzendadapter | `NotifyNLVerzendAdapter` |
+| Verzendadapter | `NotifyNLVerzendAdapter`, `NotifyNLJwtFactory` |
+| Contactherstel (nog te bouwen) | `ContactherstelController`, die op elke operatie 501 antwoordt |
+| Notificatiestatus-controller (nog te bouwen) | geen |
 
 #### Domein
 
-De entiteiten volgen de tabellen één op één. `Notificatie` draagt de status en een versie die per overgang met één oploopt; het volgnummer van het event is gelijk aan die versie. `Event` draagt de transactie-id (`xid8`) waarop de feed leest onder het watermerk, zodat een cursor nooit een laat gecommit event overslaat; de feed garandeert geen volgorde binnen één notificatie, de dienstverlener verwerkt per notificatie op volgnummer. `Taak.notificatieId` is leeg voor taken per dienstverlener of per systeem. `Dienstverlener` is het register uit de onboarding; `Bevestiging` is de feedcursor die de dienstverlener zelf schrijft en `Webhookpositie` de leverpositie van de webhook. Contactgegevens en de waarden voor de personalisation staan versleuteld met een sleutel per notificatie; het eventlog en de `Taak`-payload bevatten geen contactgegevens, identificerende nummers of berichtinhoud. Het eventlog is pseudoniem en herleidbaar door de dienstverlener en wordt als persoonsgegeven behandeld.
+De entiteiten volgen de tabellen uit hoofdstuk 8. `Notificatie` draagt de status en een versie die per overgang met één oploopt; het volgnummer van het event is gelijk aan die versie. `Taak.notificatieId` is leeg voor taken per dienstverlener of per systeem. Bij `Bevestiging` en `Webhookpositie` staan de velden van de cursor als losse kolommen in de tabel. De taaksoort `ONGELDIG_MELDEN` heeft nog geen handler en wordt niet gepland.
 
 ![NMC klassen: domein](./images/nmc-klassen-domein.png)
 
@@ -73,147 +87,171 @@ De entiteiten volgen de tabellen één op één. `Notificatie` draagt de status 
             class Notificatie {
                 +UUID id
                 +UUID dvId
-                +bytes dvRefHmac
-                +int pepperVersie
-                +bytes payloadHash
-                +String berichtType
+                +long versie
                 +NotificatieStatus status
-                +int versie
-                +Reden laatsteReden
-                +Instant geldigTot
-                +UUID batchId
-                +bytes ontvangerVersleuteld
-                +bytes personalisatieVersleuteld
-                +bytes sleutelGewrapt
-                +Instant aangenomenOp
+                +Reden reden
+                +OffsetDateTime aangenomenOp
+                +OffsetDateTime eindstatusOp
+                +OffsetDateTime geldigTot
+                +String berichtType
+                +String templateId
+                +String regie
+                +String dienstverlenerNaam
+                +String dienst
+                +byte[] ontvangerVersleuteld
+                +byte[] personalisationVersleuteld
+                +byte[] sleutelGewrapt
+                +Integer kekVersie
+                +byte[] dvRefHmac
+                +byte[] payloadHash
+                +Integer pepperVersie
             }
             class Poging {
                 +UUID id
                 +UUID notificatieId
                 +int nummer
                 +PogingStatus status
-                +UUID notifyNlId
-                +List~UUID~ notifyNlIdDuplicaten
-                +Instant verzondenOp
-                +Instant receiptVoltooidOp
+                +UUID notifyId
+                +List~UUID~ duplicaatIds
+                +OffsetDateTime verzondenOp
+                +OffsetDateTime receiptTijdstip
+                +OffsetDateTime bezorgdOp
+                +String laatsteNotifyStatus
             }
             class Taak {
-                +long id
-                +TaakSoort soort
+                +UUID id
+                +TaakSoort taakSoort
                 +UUID dvId
                 +UUID notificatieId
-                +Instant due
-                +Instant leaseTot
+                +OffsetDateTime due
+                +OffsetDateTime leaseTot
                 +long claimEpoch
                 +int pogingen
                 +String traceId
                 +TaakStatus status
-                +jsonb payload
+                +Map payload
             }
             class Event {
-                +long id
-                +xid8 xactId
-                +Instant tijdstip
+                +Long id
+                +Long transactieId
+                +UUID cloudEventId
+                +OffsetDateTime geregistreerd
                 +UUID dvId
                 +UUID notificatieId
-                +int volgnummer
-                +String van
-                +String naar
+                +long volgnummer
+                +NotificatieStatus van
+                +NotificatieStatus naar
                 +Reden reden
             }
             class Dienstverlener {
                 +UUID id
                 +String oin
-                +List~String~ berichttypen
-                +int quotumPerDag
-                +URL webhook
-                +Duration bevestigingstermijn
-                +Duration maxCursorleeftijd
-                +String beheerkanaal
+                +String naam
+                +Integer quotumPerDag
+                +String webhookUrl
+                +Integer webhookMaxMislukkingen
+                +Integer webhookBundel
             }
             class Bevestiging {
                 +UUID dvId
                 +Cursor cursor
-                +Instant bevestigdOp
+                +OffsetDateTime bevestigdOp
             }
             class Webhookpositie {
                 +UUID dvId
-                +Cursor cursor
+                +Cursor positie
                 +int mislukkingen
-                +Instant gepauzeerdTot
+                +OffsetDateTime gepauzeerdTot
+                +OffsetDateTime bijgewerktOp
+                +OffsetDateTime geleverdOp
             }
-            class Budgettijdvak {
-                +String notifyService
-                +Instant tijdvak
+            class VerzendbudgetTijdvak {
+                +OffsetDateTime tijdvak
                 +int tokens
+                +int verzendTokens
+                +int navraagTokens
+            }
+            class Cursor {
+                <<record>>
+                +int epoch
+                +long transactieId
+                +long eventId
             }
             class Reden {
                 <<enumeration>>
-                onbereikbaar
-                geen-contactgegevens
-                verlopen
-                geannuleerd
-                technisch
+                ONBEREIKBAAR
+                GEEN_CONTACTGEGEVENS
+                VERLOPEN
+                GEANNULEERD
+                TECHNISCH
             }
             class NotificatieStatus {
                 <<enumeration>>
-                aangenomen
-                in-verzending
-                verzonden
-                bezorgd
-                definitief-bezorgd
-                niet-bezorgbaar
-                technisch-mislukt
-                bezorgstatus-onbekend
-                verlopen
-                geannuleerd
+                AANGENOMEN
+                IN_VERZENDING
+                VERZONDEN
+                BEZORGD
+                DEFINITIEF_BEZORGD
+                NIET_BEZORGBAAR
+                TECHNISCH_MISLUKT
+                BEZORGSTATUS_ONBEKEND
+                VERLOPEN
+                GEANNULEERD
             }
             class PogingStatus {
                 <<enumeration>>
-                gepland
-                verzonden
-                bezorgd
-                tijdelijk-mislukt
-                permanent-mislukt
-                technisch-mislukt
-                onbekend
+                GEPLAND
+                VERZONDEN
+                BEZORGD
+                TIJDELIJK_MISLUKT
+                PERMANENT_MISLUKT
+                TECHNISCH_MISLUKT
+                ONBEKEND
             }
             class TaakSoort {
                 <<enumeration>>
-                verzenden
-                receipt-verwerken
-                reconcilieren
-                bezorging-vaststellen
-                terugkoppelen
-                ongeldig-melden
-                wissen
-                controle
-                onderhoud
+                VERZENDEN
+                RECEIPT_VERWERKEN
+                RECONCILIEREN
+                BEZORGING_VASTSTELLEN
+                TERUGKOPPELEN
+                ONGELDIG_MELDEN
+                WISSEN
+                CONTROLE
+                ONDERHOUD
             }
             class TaakStatus {
                 <<enumeration>>
-                open
-                mislukt
+                OPEN
+                MISLUKT
             }
         }
         Notificatie "1" --> "0..*" Poging
         Notificatie "1" --> "*" Taak
         Notificatie "1" --> "1..*" Event
         Notificatie ..> NotificatieStatus
+        Notificatie ..> Reden
         Poging ..> PogingStatus
         Taak ..> TaakSoort
         Taak ..> TaakStatus
-        Notificatie ..> Reden
         Dienstverlener "1" --> "*" Notificatie
         Dienstverlener "1" --> "0..1" Bevestiging
         Dienstverlener "1" --> "0..1" Webhookpositie
+        Bevestiging ..> Cursor
+        Webhookpositie ..> Cursor
     ```
 
 </details>
 
 #### Statusovergangen
 
-De `Overgangsfunctie` staat alleen de overgangen hieronder toe; een dubbele of ongeordende receipt is een no-op, geordend op het tijdstip in de receipt zelf. De claim van elke verzendtaak loopt via de `Overgangsfunctie` onder de rijvergrendeling: `aangenomen` naar `in-verzending` voor de eerste poging, `verzonden` naar `verzonden` met een nieuwe poging voor een herverzending, en afronden zonder verzending als de notificatie inmiddels terminaal of `bezorgd` is; zo delen annuleren, claimen en een late receipt dezelfde vergrendeling en kan annuleren alleen vanuit `aangenomen`. Een herclaim na een verlopen lease is geen overgang. `bezorgd` is niet terminaal: een `delivered` is bij NotifyNL tot zeven dagen erna nog door een faalreceipt te herroepen. Terminale statussen zijn absorberend, met als enige uitzondering `bezorgstatus-onbekend`, dat door een laat event nog naar `bezorgd` of `niet-bezorgbaar` mag; een late temporary-failure of technical-failure wordt daar alleen op de poging vastgelegd. Bij een herverzending of nieuwe poging blijft de notificatie `verzonden`; de poging draagt de tussenstatus en de versie loopt op, zodat de trigger ook daar een event schrijft. Een `delivered` op welke poging dan ook leidt tot `bezorgd` en plant een vaststeltaak met `due` op het tijdstip uit de receipt plus de vaststellingstermijn (MEBV, zeven dagen, configuratiewaarde) plus het callback-venster van NotifyNL als marge; die taak sluit de notificatie af als `definitief-bezorgd`. Een temporary-failure of permanent-failure op de poging waarop `bezorgd` rust volgt binnen die termijn de regels hieronder alsof de poging nog liep en rondt de open vaststeltaak af, waarna een nieuwe `delivered` een nieuwe plant; daarna, en voor elke andere niet-lopende poging, wordt hij op de poging vastgelegd zonder overgang; een poging is lopend zolang haar status `verzonden` of `onbekend` is. Een permanent-failure leidt tot `niet-bezorgbaar`. Een notificatie krijgt in totaal één herverzending, ongeacht de faalsoort; de receipt plant de herverzendtaak en de claim daarvan maakt de nieuwe poging aan: een tweede temporary-failure leidt tot `niet-bezorgbaar` en een tweede technical-failure tot `technisch-mislukt`. Een 4xx over het adres of de partij is terminaal; een 401, 403, 429 of 5xx, een verbindingsfout of een time-out betreft de aanroep en leidt tot uitstel van de taak zonder dat de pogingenteller oploopt; het wachten wordt alleen door `geldig_tot` begrensd: verstrijkt dat tijdens het uitstel, dan eindigt de notificatie in `verlopen`. `geldig_tot` geldt voor het starten van een poging: na dat tijdstip wordt geen verzending of herverzending meer gestart en eindigt de notificatie in `verlopen`; een poging die al bij NotifyNL ligt loopt door tot haar uitkomst. De reconciliatie eindigt bij een 404 of bij het verstrijken van de bewaartermijn van NotifyNL in `bezorgstatus-onbekend`.
+De `Overgangsfunctie` staat alleen de overgangen hieronder toe. Elke andere overgang, bijvoorbeeld door een dubbele of te late receipt, wordt geweigerd zonder de status te wijzigen.
+
+- Bij een herverzending blijft de notificatie `verzonden` en krijgt zij een nieuwe poging; de versie loopt op en er komt een event.
+- `bezorgd` is niet terminaal: binnen de vaststellingstermijn kan een `temporary-failure` of `permanent-failure` op de bezorgde poging de status nog wijzigen, tenzij een andere poging ook bezorgd is. Een `technical-failure` wijzigt `bezorgd` niet.
+- Terminale statussen zijn absorberend, met als enige uitzondering `bezorgstatus-onbekend`: een late `delivered` of `permanent-failure` brengt de notificatie alsnog naar `bezorgd` of `niet-bezorgbaar`.
+- `geldig_tot` geldt voor het starten van een poging. Een poging die al bij NotifyNL ligt, loopt door tot haar uitkomst.
+- De overgang naar `geannuleerd` is toegestaan, maar annuleren is nog niet gebouwd.
 
 ![NMC statusovergangen](./images/nmc-statusovergangen.png)
 
@@ -229,25 +267,25 @@ De `Overgangsfunctie` staat alleen de overgangen hieronder toe; een dubbele of o
         state "in-verzending" as in_verzending
         state "definitief-bezorgd" as definitief_bezorgd
         [*] --> aangenomen : aanname, 202
-        aangenomen --> in_verzending : claim van de verzendtaak
+        aangenomen --> in_verzending : verzendtaak gestart
         aangenomen --> verlopen : geldig_tot verstreken
-        aangenomen --> geannuleerd : annulering
+        aangenomen --> geannuleerd : annulering (nog te bouwen)
         in_verzending --> verzonden : NotifyNL 201, of receipt vóór de verzend-commit
-        in_verzending --> technisch_mislukt : verzendtaak uitgeput
+        in_verzending --> technisch_mislukt : verzendtaak uitgeput of gegevens niet te ontsleutelen
         in_verzending --> verlopen : geldig_tot verstreken tijdens uitstel
-        in_verzending --> niet_bezorgbaar : geen contactgegevens of 4xx over adres of partij
+        in_verzending --> niet_bezorgbaar : geen contactgegevens of adres afgewezen
         verzonden --> verzonden : nieuwe poging
-        verzonden --> verlopen : faalreceipt of uitstel na geldig_tot
+        verzonden --> verlopen : fout of uitstel na geldig_tot
         verzonden --> bezorgd : receipt delivered
-        verzonden --> niet_bezorgbaar : permanent-failure of 2e temporary-failure
-        verzonden --> technisch_mislukt : 2e technical-failure of verzendtaak uitgeput
+        verzonden --> niet_bezorgbaar : permanent-failure, temporary-failure zonder herverzending over, of bij herverzending geen contactgegevens of adres afgewezen
+        verzonden --> technisch_mislukt : technical-failure zonder herverzending over, of bij herverzending verzendtaak uitgeput of gegevens niet te ontsleutelen
         verzonden --> bezorgstatus_onbekend : 404 bij NotifyNL of bewaartermijn NotifyNL verstreken
-        bezorgstatus_onbekend --> bezorgd : laat event
-        bezorgstatus_onbekend --> niet_bezorgbaar : laat event
+        bezorgstatus_onbekend --> bezorgd : late receipt
+        bezorgstatus_onbekend --> niet_bezorgbaar : late receipt
         bezorgd --> definitief_bezorgd : vaststellingstermijn verstreken
-        bezorgd --> verzonden : temporary-failure binnen de vaststellingstermijn, herverzendtaak gepland
-        bezorgd --> niet_bezorgbaar : permanent-failure of 2e temporary-failure binnen de vaststellingstermijn
-        bezorgd --> verlopen : faalreceipt na geldig_tot
+        bezorgd --> verzonden : temporary-failure binnen de termijn, herverzending gepland
+        bezorgd --> niet_bezorgbaar : permanent-failure binnen de termijn, of temporary-failure zonder herverzending over
+        bezorgd --> verlopen : temporary-failure binnen de termijn, na geldig_tot
         definitief_bezorgd --> [*]
         niet_bezorgbaar --> [*]
         technisch_mislukt --> [*]
@@ -259,7 +297,9 @@ De `Overgangsfunctie` staat alleen de overgangen hieronder toe; een dubbele of o
 
 #### Levenscyclus en taken
 
-`Overgangsfunctie` is de enige schrijver van de status; alle andere klassen roepen haar aan binnen hun eigen transactie, zodat werk, taakafronding en event samen committen, en de rijvergrendeling gaat aan elke schrijfactie op de notificatierij vooraf. De overgangstabel staat in de databasetrigger; `Overgangsregels` is de kopie in Java, die een test tegen de triggerdefinitie controleert. `TaakWorker` claimt taken via `TaakClaimer` (`SELECT ... FOR UPDATE SKIP LOCKED` op soort, `dvId` en `due`; een claimronde kiest de dienstverleners met openstaand werk en claimt per dienstverlener een deel van de batch; tokens uit `Verzendbudget` per Notify-service per tijdvak, aangemaakt door de eerste claim in dat tijdvak) en delegeert per taaksoort aan een `TaakHandler`. De claim is een eigen transactie die vóór de uitvoering committet; de lease dekt de batch en wordt per taak verlengd vóór elke externe aanroep. De claim van een verzendtaak loopt binnen die claimtransactie via de `Overgangsfunctie` (`in-verzending` of een nieuwe poging); een herclaim na een verlopen lease hergebruikt dezelfde `Poging`, verhoogt het claim-epoch en zoekt eerst op `reference`. De HTTP-aanroep naar NotifyNL valt tussen de claimtransactie en de overgangstransactie, nooit erin. Een uitgeputte verzendtaak leidt tot `technisch-mislukt`; elke andere uitgeputte taak krijgt `TaakStatus.mislukt`, telt in een metriek en wacht op beheer, en `ControleTaakHandler` plant voor een notificatie zonder terminale status en zonder open of mislukte taak de ontbrekende taak opnieuw; een unieke index op (notificatie, soort) voor open taken voorkomt dubbele planning; receipttaken vallen daarbuiten en zijn uniek op (poging, tijdstip uit de receipt). `OnderhoudTaakHandler` maakt de volgende partitie van het eventlog aan, herwrapt sleutels bij een KEK-rotatie en verwijdert rijen na de bewaartermijn. `Verwerkingslog` schrijft de LDV-registratie vóór de externe aanroep, onder de trace-id op de taak. `Reconciler` voert de navraagtaken uit die de verzend-commit per poging plant en een receipt afrondt: hij vraagt statussen in batches op, met een vast aandeel van hetzelfde verzendbudget, alleen voor pogingen met een NotifyNL-id. `BezorgingVaststellenTaakHandler` brengt een notificatie in `bezorgd` na de vaststellingstermijn via de `Overgangsfunctie` naar `definitief-bezorgd`, zonder navraag bij NotifyNL. `Eventfeed` leest het eventlog onder het watermerk van de oudste lopende transactie; de bevestiging is de cursor die de dienstverlener schrijft. `WebhookDispatcher` gebruikt dezelfde feed met een eigen leverpositie per dienstverlener en draait als terugkoppeltaak, zodat per dienstverlener één worker tegelijk levert; elke aanroep draagt de cursor van het laatst geleverde event, en een 2xx op de webhook is geen bevestiging.
+`Overgangsfunctie` is de enige schrijver van de status. Andere klassen roepen haar aan binnen hun eigen transactie, zodat werk, taakafronding en event samen committen. `Overgangsregels` bevat de toegestane overgangen; de databasetrigger controleert die niet.
+
+`TaakWorker` haalt per taaksoort taken op via `TaakClaimer` en geeft ze aan de bijbehorende `TaakHandler`. De handler geeft met een `TaakUitkomst` terug of de taak af is, wordt uitgesteld of opnieuw wordt gepland. De claim committet vóór de uitvoering, en een aanroep van NotifyNL, de Profielservice of een webhook valt nooit binnen een databasetransactie. `Verzendbudget` begrenst de aanroepen van NotifyNL per minuut, met een gereserveerd deel voor verzenden en voor navraag.
 
 ![NMC klassen: levenscyclus en taken](./images/nmc-klassen-levenscyclus.png)
 
@@ -269,123 +309,132 @@ De `Overgangsfunctie` staat alleen de overgangen hieronder toe; een dubbele of o
     ```mermaid
     classDiagram
         direction TB
-        namespace levenscyclus {
-            class AannameService {
-                +aannemen(Dv dv, AannameOpdracht opdracht) UUID
-            }
-            class Dienstverlenerregister {
-                +opOin(String oin) Dienstverlener
-                +toets(Dv dv, String berichtType)
-            }
-            class Overgangsfunctie {
-                +status(UUID notificatieId, NotificatieStatus naar, Reden reden) OvergangUitkomst
-                -vergrendel(UUID notificatieId) Notificatie
-            }
-            class Overgangsregels {
-                +toegestaan(van, naar) boolean
-                +uitReceipt(Poging poging, Receipt receipt) Overgang
-            }
-            class OvergangUitkomst {
-                <<enumeration>>
-                uitgevoerd
-                no-op
-            }
-            class ReceiptVerwerker {
-                +verwerk(InkomendEvent event)
-            }
-            class Reconciler {
-                +reconcilieer(List~Poging~ pogingen)
-            }
-            class Templateregister {
-                +template(String berichtType) TemplateId
-            }
-            class Verwerkingslog {
-                +registreer(Taak t, Verwerking v)
+        namespace job {
+            class TaakWorker {
+                ~verwerk(TaakSoort taakSoort) int
             }
         }
         namespace taak {
-            class TaakWorker {
-                +run()
-            }
             class TaakClaimer {
-                +claim(TaakSoort soort, int batch) List~Taak~
-                +verleng(Taak t)
-                +afronden(Taak t)
-                +uitstellen(Taak t, Instant due)
-                +uitgeput(Taak t)
+                +claim(TaakSoort taakSoort, int batch) List~Taak~
+                +verleng(Taak taak)
+                +eisClaim(Taak taak)
+                +rondAf(Taak taak)
+                +stelUit(Taak taak, OffsetDateTime due, boolean teltAlsPoging)
+                +herplanNaSucces(Taak taak, OffsetDateTime due)
+                +markeerMislukt(Taak taak)
             }
             class Verzendbudget {
-                +neem(String notifyService, Instant tijdvak, int n) int
+                +neem(BudgetDoel doel, int gevraagd) Genomen
+                +geefTerug(Genomen genomen, int aantal)
             }
             class TaakHandler {
                 <<interface>>
-                +soort() TaakSoort
-                +voerUit(Taak t)
+                +taakSoort() TaakSoort
+                +periodiek() boolean
+                +handelUitputtingAf(Taak taak) boolean
+                +voerUit(Taak taak, Lease lease) TaakUitkomst
             }
+            class TaakUitkomst {
+                <<sealed interface>>
+            }
+        }
+        namespace verzending {
             class VerzendTaakHandler
+            class NotifyNLNavraagTaakHandler
+            class NotifyNLNavraagmomenten
+        }
+        namespace receipt {
             class ReceiptTaakHandler
-            class ReconciliatieTaakHandler
+            class ReceiptVerwerker {
+                +verwerk(UUID notifyId, String reference, String status, OffsetDateTime opgetreden)
+            }
             class BezorgingVaststellenTaakHandler
+            class Vaststellingstermijn
+        }
+        namespace webhook {
             class TerugkoppelTaakHandler
-            class OngeldigMeldenTaakHandler
+            class WebhookUrlValidator
+            class WebhookDispatcher {
+                +lever(String url, List~NotificatieStatusEvent~ events, Cursor cursor)
+            }
+            class WebhookSleutel
+        }
+        namespace onderhoud {
             class WisTaakHandler
             class ControleTaakHandler
             class OnderhoudTaakHandler
+            class EventlogPartitiebeheer
         }
-        namespace terugkoppeling {
+        namespace feed {
             class Eventfeed {
-                +lees(UUID dvId, Cursor cursor, int limiet) EventPagina
-                +bevestig(UUID dvId, Cursor cursor)
+                +lees(UUID dvId, Cursor cursor, Integer limiet) EventPagina
+                +leesVoorWebhook(UUID dvId, Cursor positie, int limiet) EventPagina
+                +bevestig(UUID dvId, Cursor cursor) boolean
             }
-            class WebhookDispatcher {
-                +dispatch(UUID dvId)
+        }
+        namespace aanname {
+            class AannameService {
+                +neemAan(AannameOpdracht opdracht, String dvRef) UUID
             }
-            class Cursor {
-                +long epoch
-                +xid8 xactId
-                +long eventId
+        }
+        namespace service {
+            class Overgangsfunctie {
+                +neemAan(Notificatie notificatie) Event
+                +voerUit(UUID notificatieId, NotificatieStatus naar, Reden reden) OvergangUitkomst
+                +vergrendel(UUID notificatieId) Notificatie
+            }
+            class Verzendbeleid
+        }
+        namespace domain {
+            class Overgangsregels {
+                +isToegestaan(NotificatieStatus van, NotificatieStatus naar) boolean
+                +isRedenToegestaan(NotificatieStatus naar, Reden reden) boolean
             }
         }
         TaakWorker --> TaakClaimer
         TaakWorker --> TaakHandler
+        TaakHandler ..> TaakUitkomst
         TaakClaimer --> Verzendbudget
         TaakHandler <|.. VerzendTaakHandler
         TaakHandler <|.. ReceiptTaakHandler
-        TaakHandler <|.. ReconciliatieTaakHandler
+        TaakHandler <|.. NotifyNLNavraagTaakHandler
         TaakHandler <|.. BezorgingVaststellenTaakHandler
         TaakHandler <|.. TerugkoppelTaakHandler
-        TaakHandler <|.. OngeldigMeldenTaakHandler
         TaakHandler <|.. WisTaakHandler
         TaakHandler <|.. ControleTaakHandler
         TaakHandler <|.. OnderhoudTaakHandler
-        AannameService --> Overgangsfunctie
-        AannameService --> Templateregister
-        AannameService --> Dienstverlenerregister
         VerzendTaakHandler --> Overgangsfunctie
-        VerzendTaakHandler --> Templateregister
-        VerzendTaakHandler --> Verwerkingslog
-        ReconciliatieTaakHandler --> Verwerkingslog
-        OngeldigMeldenTaakHandler --> Verwerkingslog
-        TerugkoppelTaakHandler --> Verwerkingslog
-        Eventfeed --> Verwerkingslog
-        TerugkoppelTaakHandler --> WebhookDispatcher
+        VerzendTaakHandler --> Verzendbeleid
+        VerzendTaakHandler --> NotifyNLNavraagmomenten
+        NotifyNLNavraagTaakHandler --> Overgangsfunctie
+        NotifyNLNavraagTaakHandler --> ReceiptVerwerker
+        NotifyNLNavraagTaakHandler --> NotifyNLNavraagmomenten
         ReceiptTaakHandler --> ReceiptVerwerker
-        ReceiptVerwerker --> Overgangsregels
         ReceiptVerwerker --> Overgangsfunctie
-        ReconciliatieTaakHandler --> Reconciler
-        Reconciler --> Overgangsfunctie
+        ReceiptVerwerker --> Vaststellingstermijn
+        ReceiptVerwerker --> Verzendbeleid
         BezorgingVaststellenTaakHandler --> Overgangsfunctie
+        TerugkoppelTaakHandler --> Eventfeed
+        TerugkoppelTaakHandler --> WebhookUrlValidator
+        TerugkoppelTaakHandler --> WebhookDispatcher
+        WebhookDispatcher --> WebhookSleutel
+        WisTaakHandler --> Overgangsfunctie
+        ControleTaakHandler --> Overgangsfunctie
+        ControleTaakHandler --> Vaststellingstermijn
+        ControleTaakHandler --> Verzendbeleid
+        OnderhoudTaakHandler --> EventlogPartitiebeheer
+        OnderhoudTaakHandler --> Verzendbudget
+        AannameService --> Overgangsfunctie
+        AannameService --> Verzendbeleid
         Overgangsfunctie --> Overgangsregels
-        Overgangsfunctie ..> OvergangUitkomst
-        WebhookDispatcher --> Eventfeed
-        Eventfeed ..> Cursor
     ```
 
 </details>
 
 #### Randen: controllers, callbacks, adapters en opslag
 
-De controllers implementeren de gegenereerde server-interfaces en bevatten geen logica; elke aanroep van een dienstverlener draagt de `Dv` uit het toegangstoken en elke lezing en schrijving blijft binnen die dienstverlener. De NotifyNL-callback authenticeert en valideert de receipt; `reference` is het id van de poging, waaruit `InkomendEventOpslag` de notificatie, de dienstverlener en de trace-id van de taak afleidt. Een receipt met een onbekende `reference` wordt geteld en niet opgeslagen. De verwerking volgt in de `TaakWorker` onder de rijvergrendeling: een poging zonder NotifyNL-id neemt het id uit de receipt over, waarna de verwerking eerst `in-verzending` naar `verzonden` uitvoert, of bij een herverzending de poging vastlegt, een afwijkend id wordt als duplicaat op de poging vastgelegd en de receipt wordt verwerkt. `Sleutelbeheer` beheert de sleutel per notificatie onder een KEK in de sleutelvoorziening van het platform; wissen van de sleutel is de wisactie, uitgevoerd door de `WisTaakHandler`. `HashHelper` gebruikt per doel een eigen pepper. Een webhook-URL wordt bij registratie gevalideerd (https, publiek adres, geen redirects) en de `ConsumentCallbackAdapter` levert met een JWT waarvan `aud` de webhook-URL is.
+De controllers implementeren de gegenereerde server-interfaces. `FscToegangFilter` bepaalt voor elke aanroep van een dienstverlener wie de aanroeper is; `DvProvider` geeft die door aan de services, zodat elke lezing en schrijving binnen die dienstverlener blijft. De callback van NotifyNL valt buiten de FSC-controle en heeft een eigen bearer-token.
 
 ![NMC klassen: randen](./images/nmc-klassen-randen.png)
 
@@ -396,95 +445,125 @@ De controllers implementeren de gegenereerde server-interfaces en bevatten geen 
     classDiagram
         direction LR
         namespace controller {
+            class FscToegangFilter
             class CentraleNotificatieController {
-                +aannemen(Dv dv, CentraleAanname body) NotificatieId
+                +notificatieVersturen(NotificatieAanvraagRequest) Response
             }
             class DecentraleNotificatieController {
-                +aannemen(Dv dv, DecentraleAanname body) NotificatieId
-            }
-            class NotificatieStatusController {
-                +status(Dv dv, UUID id) NotificatieStatusResponse
-                +zoeken(Dv dv, String dvRef) List~NotificatieStatusResponse~
-                +annuleren(Dv dv, UUID id)
+                +decentraleNotificatieVersturen(DecentraleNotificatieAanvraagRequest) Response
             }
             class EventfeedController {
-                +wijzigingen(Dv dv, String cursor, int limiet) CloudEventsPagina
-                +bevestigen(Dv dv, String cursor)
+                +eventsLezen(String cursor, Integer limiet) Response
+                +eventsBevestigen(BevestigingRequest) Response
+            }
+            class SleutelsController {
+                +sleutelsOpvragen() Response
+            }
+            class ContactherstelController {
+                +contactherstelStarten(ContactherstelStartRequest) Response
+                +contactherstelOpvragen(UUID) Response
+                +contactherstelBijwerken(UUID, ContactherstelWijzigingRequest) Response
             }
         }
-        namespace inkomend {
+        namespace notifynlcallback {
+            class NotifyNLCallbackAuthFilter
             class NotifyNLCallbackController {
-                +receipt(Receipt r)
+                +verwerkAfleverstatus(AfleverstatusRequest)
             }
-            class InkomendEventOpslag {
-                +slaOp(Bron bron, UUID pogingId, Object payloadZonderPii) Taak
+        }
+        namespace service {
+            class FscTokenValidator {
+                +valideer(String token) String
             }
+            class DvProvider {
+                <<interface>>
+                +huidigeDvId() UUID
+            }
+            class AanroeperDvProvider
+            class AannameService
+            class Aanroeplimiet
+            class Eventfeed
+            class ReceiptOpslag {
+                +slaOp(UUID notifyId, String reference, String status, OffsetDateTime tijdstip) Uitkomst
+            }
+            class VerzendTaakHandler
+            class NotifyNLNavraagTaakHandler
+            class OnderhoudTaakHandler
+            class WisTaakHandler
+            class WebhookDispatcher
+            class WebhookSleutel
+            class Overgangsfunctie
+            class Sleutelbeheer {
+                +versleutel(UUID, Ontvanger, Map) VersleuteldeGegevens
+                +ontsleutelOntvanger(UUID, VersleuteldeGegevens) Ontvanger
+                +ontsleutelPersonalisation(UUID, VersleuteldeGegevens) Map
+                +herwrap(UUID, byte[], int) byte[]
+            }
+            class KekProvider {
+                <<interface>>
+            }
+            class ConfigKekProvider
         }
         namespace client {
             class NotifyNLVerzendAdapter {
-                +verstuur(Poging p, TemplateId template, Map personalisation) UUID
-                +zoekOpReference(Poging p) Receipt
-                +statussen(List~Poging~ pogingen) List~Receipt~
+                +verstuurEmail(String emailAdres, String templateId, Map berichtgegevens, String reference) UUID
+                +zoekOpReference(String reference) Optional~UUID~
+                +vraagStatusOp(UUID notifyId) Optional~NotifyNLAfleverstatus~
             }
             class ProfielServiceAdapter {
-                +voorkeur(PartijIdentificatie id) Voorkeur
-                +meldOngeldig(PartijIdentificatie id)
+                +zoekEmailAdres(PartijIdentificatie identificatie) String
             }
-            class ConsumentCallbackAdapter {
-                +lever(Dienstverlener dv, List~Event~ events)
+            class WebhookAdapter {
+                +lever(String url, String autorisatie, String cursor, String body)
             }
         }
         namespace repository {
+            class DienstverlenerRepository
             class NotificatieRepository
             class PogingRepository
             class TaakRepository
             class EventRepository
-            class DienstverlenerRepository
             class BevestigingRepository
         }
-        namespace crypto {
-            class Sleutelbeheer {
-                +versleutel(UUID notificatieId, bytes waarde) bytes
-                +ontsleutel(UUID notificatieId, bytes waarde) bytes
-                +wis(UUID notificatieId)
-            }
+        namespace helper {
             class HashHelper {
-                +hmac(Doel doel, int pepperVersie, String... waarden) bytes
+                +hmac(String doel, String waarde) byte[]
+                +hashIdentifier(String identifier) String
             }
         }
-        namespace levenscyclus {
-            class AannameService
-            class Overgangsfunctie
-            class Reconciler
-            class Eventfeed
-            class WebhookDispatcher
-            class VerzendTaakHandler
-            class OngeldigMeldenTaakHandler
-            class WisTaakHandler
-            class Dienstverlenerregister
-        }
+        FscToegangFilter --> FscTokenValidator
+        FscToegangFilter --> DienstverlenerRepository
+        DvProvider <|.. AanroeperDvProvider
         CentraleNotificatieController --> AannameService
         DecentraleNotificatieController --> AannameService
-        NotificatieStatusController --> Overgangsfunctie : annuleren
-        NotificatieStatusController --> NotificatieRepository
-        Dienstverlenerregister --> DienstverlenerRepository
         EventfeedController --> Eventfeed
-        Eventfeed --> BevestigingRepository
-        NotifyNLCallbackController --> InkomendEventOpslag
-        InkomendEventOpslag --> TaakRepository
+        EventfeedController --> Aanroeplimiet
+        EventfeedController --> DvProvider
+        ContactherstelController --> DvProvider
+        SleutelsController --> WebhookSleutel
+        NotifyNLCallbackController --> ReceiptOpslag
+        ReceiptOpslag --> PogingRepository
+        ReceiptOpslag --> TaakRepository
+        AannameService --> DvProvider
+        AannameService --> DienstverlenerRepository
         AannameService --> HashHelper
         AannameService --> Sleutelbeheer
+        AannameService --> Overgangsfunctie
+        VerzendTaakHandler --> Sleutelbeheer
         VerzendTaakHandler --> ProfielServiceAdapter
         VerzendTaakHandler --> NotifyNLVerzendAdapter
-        Reconciler --> NotifyNLVerzendAdapter
-        OngeldigMeldenTaakHandler --> ProfielServiceAdapter
-        VerzendTaakHandler --> Sleutelbeheer
-        OngeldigMeldenTaakHandler --> Sleutelbeheer
-        WisTaakHandler --> Sleutelbeheer
-        WebhookDispatcher --> ConsumentCallbackAdapter
+        NotifyNLNavraagTaakHandler --> NotifyNLVerzendAdapter
+        OnderhoudTaakHandler --> Sleutelbeheer
+        WisTaakHandler --> NotificatieRepository
+        WebhookDispatcher --> WebhookSleutel
+        WebhookDispatcher --> WebhookAdapter
+        Sleutelbeheer --> KekProvider
+        KekProvider <|.. ConfigKekProvider
         Overgangsfunctie --> NotificatieRepository
-        Overgangsfunctie --> PogingRepository
+        Overgangsfunctie --> EventRepository
+        Overgangsfunctie --> TaakRepository
         Eventfeed --> EventRepository
+        Eventfeed --> BevestigingRepository
     ```
 
 </details>
@@ -493,19 +572,19 @@ De controllers implementeren de gegenereerde server-interfaces en bevatten geen 
 
 #### Contract-first met OpenAPI
 
-De API-specificaties in `src/main/resources/META-INF` zijn de bron. De server-interfaces worden gegenereerd (jaxrs-spec, interface-only) en de controllers implementeren die interfaces. De NotifyNL-callback heeft bewust een eigen specificatie, los van de business-API, omdat het een inkomende webhook met een eigen contract is. Ook de clients voor NotifyNL en de Profielservice worden gegenereerd uit hun specificaties.
+De API-specificaties in `src/main/resources` zijn de bron. De server-interfaces worden gegenereerd (jaxrs-spec, interface-only) en de controllers implementeren die interfaces. De NotifyNL-callback heeft bewust een eigen specificatie, los van de business-API, omdat het een inkomende webhook met een eigen contract is. Ook de clients voor NotifyNL en de Profielservice worden gegenereerd uit hun specificaties.
 
 #### Ports & adapters per externe dienst
 
-Elke externe koppeling heeft een eigen adapter in een eigen pakket. De orchestrator kent alleen de adapters, niet de onderliggende REST-clients; externe diensten zijn daardoor vervangbaar zonder de orchestratie te raken.
+Elke externe koppeling heeft een eigen adapter in een eigen pakket. De services kennen alleen de adapters, niet de onderliggende REST-clients; externe diensten zijn daardoor vervangbaar zonder de verwerking te raken.
 
 #### Constructor injection
 
 Afhankelijkheden worden via de constructor geïnjecteerd, niet via field injection.
 
-#### Statusterugkoppeling met retries
+#### Herhalen via taken
 
-In de PoC-fase verstuurt de ConsumentCallbackAdapter de statusterugkoppeling als CloudEvents-event en herhaalt hij bij fouten met exponentiële back-off en een begrensd aantal pogingen; de wachttijd is configureerbaar. In het doelontwerp levert de terugkoppeltaak vanaf de leverpositie en pauzeert hij na herhaald falen (hoofdstuk 6). Elke overgang die op een receipt volgt, wordt één keer doorgegeven, met `sequence` het volgnummer waarop de dienstverlener ordent; een herhaalde of oudere receipt levert geen terugkoppeling op. Een geslaagde terugkoppeling verwijdert de notificatie niet; dat doet de retentiejob.
+Een adapter doet één aanroep en herhaalt niet zelf. Opnieuw proberen gebeurt door de taak uit te stellen, zodat een herhaling een herstart van de applicatie overleeft.
 
 #### Foutafhandeling volgens RFC 9457
 
@@ -515,10 +594,11 @@ Fouten worden geretourneerd als `application/problem+json`, met een consistente 
 
 | Aspect          | Aanpak                                                                 |
 |-----------------|------------------------------------------------------------------------|
-| Framework       | JUnit 5 via `@QuarkusTest`                                             |
-| Database        | H2 in-memory in de huidige code; embedded PostgreSQL voor het doelontwerp |
+| Framework       | JUnit 5; `@QuarkusTest` voor integratietests, losse unittests met `@Tag("unit")` |
+| Database        | Embedded PostgreSQL 18, gemigreerd met Flyway; aparte tests voor de migraties |
 | REST API        | RestAssured                                                            |
 | Externe services | Mockito `@InjectMock`                                                 |
-| Testdekking     | JaCoCo; de build faalt onder 90% instructie- of 75% branch-dekking     |
-
-Tests zijn per laag georganiseerd: controllers (REST-integratie), services (bedrijfslogica en berichttypen), adapters (NotifyNL, Profielservice, consument-callback) en helpers.
+| Testdekking     | JaCoCo; de build faalt onder 99,7% instructie- of 99,5% branch-dekking. Bij een pull request moet elke gewijzigde regel door een test geraakt zijn |
+| Mutation testing | PIT op de unittests; de uitkomst is advies                            |
+| Fuzzing         | Jazzer via ClusterFuzzLite, op pull requests en wekelijks              |
+| Statische controle | Spotless (opmaak) en CodeQL                                         |

@@ -2,7 +2,7 @@
 
 > | **Status**     | Conceptversie                                                                   |
 > |----------------|---------------------------------------------------------------------------------|
-> | Laatste update | 23-07-2026                                                                      |
+> | Laatste update | 17-12-2026                                                                      |
 
 
 ## Context
@@ -11,7 +11,7 @@ Binnen MijnOverheid Zakelijk is betrouwbare en tijdige communicatie richting bur
 
 De dienst richt zich op dit moment op e-mail als verzendkanaal; fysieke post wordt alleen ingezet als achtervang bij contactherstel. De intentie is om later meer kanalen toe te voegen, zoals fysieke post als primair kanaal, alternatieve digitale kanalen en sms. De Notificatiedienst notificeert, maar levert het inhoudelijke bericht niet af: een notificatie meldt dat er een bericht klaarstaat op een digitale locatie. Beschikkingen zelf worden dus niet via de Notificatiedienst verzonden.
 
-MOZa bouwt binnen de Notificatiedienst het Notificatie Management Component (NMC) en het bijbehorende Notificatieregister. NotifyNL, Contactherstel en de Printstraat zijn bestaande diensten die het NMC aanroept. Deze documentatie beschrijft de dienst als geheel, met de nadruk op het NMC.
+MOZa bouwt binnen de Notificatiedienst het Notificatie Management Component (NMC) en het bijbehorende Notificatieregister. NotifyNL is een bestaande dienst die het NMC aanroept. De Printstraat is een bestaande dienst waarmee het NMC nog niet is gekoppeld. Contactherstel is kernfunctionaliteit van de dienst die het NMC nog niet heeft (hoofdstuk 6). Deze documentatie beschrijft de dienst als geheel, met de nadruk op het NMC.
 
 De dienst ondersteunt twee regie-modellen. Bij decentrale regie houdt de dienstverlener via de OMC zelf de regie en regelt hij bij een mislukte aflevering ook het contactherstel zelf; bij centrale regie geeft de organisatie de regie uit handen aan het NMC, dat op basis van een identificerend nummer (KvK, RSIN of BSN) de voorkeur bij de Profielservice ophaalt en bij een mislukte aflevering ook het contactherstel voor de dienstverlener regelt. In de praktijk worden OMC en NMC complementair ingezet, waarbij de OMC de lead heeft.
 

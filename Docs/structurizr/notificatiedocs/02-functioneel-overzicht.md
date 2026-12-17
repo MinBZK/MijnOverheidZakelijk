@@ -19,12 +19,14 @@ Belangrijke gebruikers en hun behoeften zijn:
 De Notificatiedienst voert de regie op vijf functionaliteiten:
 
 1. Bepalen van de ontvanger: de contactvoorkeur bepalen en de bijbehorende contactgegevens ophalen.
-2. Verzending: het bericht samenstellen op basis van een template en daadwerkelijk versturen.
+2. Verzending: het bericht op basis van een template laten samenstellen en versturen door NotifyNL.
 3. Response handling: het opvangen en registreren van de afleverstatus en het terugkoppelen daarvan aan de aanroeper.
 4. Bepalen contactherstel: vaststellen of contactherstel nodig is en de bijbehorende adresgegevens vergaren.
 5. Uitvoeren contactherstel: het initiëren, monitoren en opvolgen van contactherstel.
 
-Dienstverleners kunnen de dienst als totaaloplossing afnemen of losse onderdelen inzetten; welke functionaliteiten het NMC uitvoert volgt uit het gekozen regie-model. Alle stappen worden vastgelegd conform LDV, met referenties voor traceerbaarheid end-to-end.
+De eerste drie zijn gebouwd; contactherstel (4 en 5) heeft het NMC nog niet.
+
+Dienstverleners kunnen de dienst als totaaloplossing afnemen of losse onderdelen inzetten; welke functionaliteiten het NMC uitvoert volgt uit het gekozen regie-model. De aanname en het lezen van de eventfeed worden vastgelegd conform LDV; registraties van de overige stappen zijn nog te bouwen.
 
 #### Belangrijkste processen en informatiestromen:
 1. Aanname notificatieverzoek – Een vakapplicatie of organisatie doet een verzoek tot notificatie.
@@ -36,10 +38,10 @@ Dienstverleners kunnen de dienst als totaaloplossing afnemen of losse onderdelen
    - Bij gecentraliseerde regie haalt het NMC de voorkeur en contactgegevens op bij de Profielservice.
 
 3. Aflevering en status – Het NMC biedt het bericht aan bij NotifyNL, dat de acceptatie direct bevestigt en de afleverstatus asynchroon terugmeldt met delivery receipts.
-   - Het NMC verwerkt de receipts idempotent; de aanroeper vraagt de status op, leest de eventfeed of ontvangt de optionele webhook.
+   - Het NMC verwerkt de receipts idempotent; de aanroeper leest de eventfeed of ontvangt de optionele webhook. De status van één notificatie opvragen is nog te bouwen.
    - Volledige afleverzekerheid bestaat bij e-mail niet: mailsystemen melden fouten niet altijd terug. Aflevering bij de mailserver van de ontvanger geldt daarom als succesvolle verzending, mits die het bericht zonder foutmelding (zoals een volle mailbox of een niet-bestaand adres) accepteert.
 
-4. Opvolging – Het NMC herverzendt eenmaal na een tijdelijke of technische fout en meldt bij gecentraliseerde regie een ongeldig e-mailadres bij de Profielservice; de procesgevolgen van een mislukte notificatie liggen bij de dienstverlener. Contactherstel wordt later aan het model toegevoegd.
+4. Opvolging – Het NMC herverzendt standaard eenmaal na een tijdelijke of technische fout; de procesgevolgen van een mislukte notificatie liggen bij de dienstverlener. Een ongeldig e-mailadres melden bij de Profielservice en contactherstel zijn nog te bouwen.
 
 
 #### Scenario’s
@@ -64,13 +66,13 @@ De dienst kent twee scenario’s, die aansluiten op de twee regie-modellen (zie 
         Eigen profielservice-->>OMC:Contactgegevens
         OMC->>NMC:Initiëren notificatie
         activate NMC
+        NMC-->>OMC:Aangenomen (notificatie-id)
         NMC->>NotifyNL:Verstuur notificatie
         NotifyNL-->>NMC:Geaccepteerd
-        NMC-->>OMC:Geaccepteerd (referentie)
         NotifyNL-->>NMC:Afleverstatus (delivery receipt)
         NMC-->>OMC:Afleverstatus (optionele webhook)
-        OMC->>NMC:Status opvragen of eventfeed lezen
-        NMC-->>OMC:Status / events
+        OMC->>NMC:Eventfeed lezen en bevestigen
+        NMC-->>OMC:Events
         deactivate NMC
         OMC-->>Vakapplicatie:Optionele statusupdate
         deactivate OMC
@@ -87,16 +89,16 @@ De dienst kent twee scenario’s, die aansluiten op de twee regie-modellen (zie 
         actor Medewerker
         Medewerker->>Organisatie:Start proces
         Organisatie->>NMC:Initiëren notificatie
+        NMC-->>Organisatie:Aangenomen (notificatie-id)
         NMC->>Profielservice:Haal contactvoorkeur op
         Profielservice-->>NMC:Contactvoorkeur en gegevens
         NMC->>NotifyNL:Verstuur notificatie
         NotifyNL-->>NMC:Geaccepteerd
-        NMC-->>Organisatie:Geaccepteerd (referentie)
         NotifyNL-->>NMC:Afleverstatus (delivery receipt)
         alt Adres ongeldig (permanent-failure)
-            NMC->>Profielservice:E-mailadres ongeldig melden
+            NMC->>Profielservice:E-mailadres ongeldig melden (nog te bouwen)
         end
         NMC-->>Organisatie:Afleverstatus (optionele webhook)
-        Organisatie->>NMC:Status opvragen of eventfeed lezen
-        NMC-->>Organisatie:Status / events
+        Organisatie->>NMC:Eventfeed lezen en bevestigen
+        NMC-->>Organisatie:Events
 </details>

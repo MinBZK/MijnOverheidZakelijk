@@ -12,7 +12,7 @@ en vormen samen met de ADR’s de basis voor ontwerpkeuzes in de software-archit
 
 - Open standaarden, tenzij
   We geven de voorkeur aan open, breed gedragen standaarden voor interoperabiliteit.
-  Voorbeelden: OpenAPI 3 voor API’s, JSON/HTTP, OIDC/OAuth 2.0 voor service-to-service authenticatie, RFC 9457 voor foutmeldingen en het NL GOV profiel voor CloudEvents voor de statusterugkoppeling (ADR 0020).
+  Voorbeelden: OpenAPI 3 voor API’s, JSON/HTTP, FSC voor de aansluiting van dienstverleners, RFC 9457 voor foutmeldingen en het NL GOV profiel voor CloudEvents voor de statusterugkoppeling (ADR 0020).
 
 - Contract-first API-ontwikkeling (OpenAPI)
   De OpenAPI-specificaties zijn de bron: server-interfaces en uitgaande clients worden eruit gegenereerd.
@@ -23,8 +23,8 @@ en vormen samen met de ADR’s de basis voor ontwerpkeuzes in de software-archit
   Integraties met externe diensten (NotifyNL, Profielservice, statusterugkoppeling naar de aanroeper) gebeuren via adapters/ports, zodat diensten vervangbaar zijn zonder breaking changes voor afnemers.
 
 - Beveiliging en privacy by design
-  Alleen noodzakelijke gegevens, least-privilege scopes, encryptie in transit, geen persoonsgegevens in logs.
-  Contactgegevens en identificerende nummers staan uitsluitend versleuteld op de notificatierij en worden met de sleutel gewist; het eventlog is pseudoniem; identificerende nummers worden in het logboek gepseudonimiseerd met een eigen pepper.
+  Alleen noodzakelijke gegevens, least privilege, encryptie in transit, geen persoonsgegevens in logs.
+  Contactgegevens en identificerende nummers staan uitsluitend versleuteld op de notificatierij en worden met de sleutel gewist; het eventlog is pseudoniem; identificerende nummers worden in het logboek gepseudonimiseerd met een pepper.
   Verwijzingen: ADR 0005, ADR 0006, ADR 0007, ADR 0010.
 
 - Idempotentie en correlatie als first-class concerns
@@ -33,7 +33,7 @@ en vormen samen met de ADR’s de basis voor ontwerpkeuzes in de software-archit
 
 - Eenduidig statusmodel en eventlog
   Notificaties volgen een expliciet statusmodel (ADR 0024, hoofdstuk 8); elke overgang schrijft een event, zodat state transitions herleidbaar zijn.
-  Inkomende delivery receipts zijn webhook-gedreven en worden eerst opgeslagen; de terugkoppeling aan de aanroeper loopt via de status-query, de optionele webhook en de cursorfeed die ADR 0024 toevoegt.
+  Inkomende delivery receipts zijn webhook-gedreven en worden eerst opgeslagen; de terugkoppeling aan de aanroeper loopt via de cursorfeed en de optionele webhook; een status-query is nog te bouwen.
 
 - Betrouwbaarheid via taken met lease en timer
   Verzending, herverzending, reconciliatie en de optionele webhook zijn taken met een lease en een `due`-tijdstip; een geaccepteerde notificatie gaat nooit verloren.

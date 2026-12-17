@@ -11,6 +11,7 @@ Proposed
 * [ADR 0002 Notify Onderzoek](0002-notify-onderzoek.md): keuze voor NotifyNL als verzendkanaal; de eigenschappen van NotifyNL bepalen een groot deel van deze beslissing.
 * [ADR 0020 Standaard afleverstatus-terugkoppeling](0020-standaard-afleverstatus-terugkoppeling.md): status-query als basis en een optionele push naar de dienstverlener. Deze ADR legt vast hoe het NMC die terugkoppeling intern voedt, voegt een cursorfeed toe naast de status-query en de webhook, en wijzigt ADR 0020 op twee punten (zie "Wijziging van ADR 0020" onder Decision): `subject` in de CloudEvents is de notificatie-id, en de inkomende DV-koppelvlakken lopen over FSC met een OAuth2-token op berichtniveau.
 * [ADR 0021 Twee regie-modellen](0021-twee-regie-modellen-ipv-scenarios.md): gecentraliseerde en gedecentraliseerde regie; beide modellen doorlopen de stappen uit deze ADR.
+* [ADR 0035 ReferentieId van de dienstverlener](0035-referentieid-van-de-dienstverlener.md): wijzigt deze ADR. De `referentieId` van de dienstverlener vervangt de notificatie-id als id naar buiten, en de aanname herkent een herhaalde aanvraag.
 
 ## Context
 

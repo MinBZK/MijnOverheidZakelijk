@@ -8,7 +8,7 @@ Proposed
 
 Deze ADR legt vast hoe binnen MOZa releases tot stand komen, worden genummerd, gepubliceerd en teruggevonden. De besluiten zijn vastgesteld in drie teamsessies tussen 27 augustus en 24 september 2026.
 
-Open punt O1 — hoe een release op de Logius Private Cloud landt en of de digest die route overleeft — blokkeerde de overgang naar Accepted. Het is beantwoord in [#1199](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1199): het image wordt van GHCR naar Harbor van de LPC gekopieerd, met dezelfde digest en zonder opnieuw te bouwen (zie paragraaf 5).
+Open punt O1 — hoe een release op de Logius Private Cloud landt en of de digest die route overleeft — blokkeerde de overgang naar Accepted. Het is beantwoord in [#1280](https://github.com/MinBZK/MijnOverheidZakelijk/pull/1280): het image wordt van GHCR naar Harbor van de LPC gekopieerd, met dezelfde digest en zonder opnieuw te bouwen (zie paragraaf 5). De ADR blijft Proposed tot het team hem heeft goedgekeurd.
 
 ## Gerelateerde ADRs
 
@@ -26,7 +26,7 @@ Er is dus geen bestaande praktijk om op voort te bouwen; wat hieronder staat wor
 
 ### Randvoorwaarden
 
-De [NL GOV API Design Rules 2.1.0](https://gitdocumentatie.logius.nl/publicatie/api/adr/2.1.0/) leggen voor API's al vast wat er kan: `/core/semver` verplicht Semantic Versioning, `/core/uri-version` de major-versie in de URI met `v`-prefix, `/core/version-header` een `API-Version`-header in elke response, en `/core/transition-period` een vaste overgangstermijn met maximaal twee major-versies naast elkaar. Voor de API-versie is er dus geen keuze; de vrijheid zit in de versionering van het artefact en in het proces eromheen.
+De [NL GOV API Design Rules 2.1.0](https://gitdocumentatie.logius.nl/publicatie/api/adr/2.1.0/) leggen voor API's al vast wat er kan: `/core/semver` verplicht Semantic Versioning, `/core/uri-version` de major-versie in de URI met `v`-prefix, `/core/version-header` een `API-Version`-header in elke response, `/core/transition-period` een vaste overgangstermijn met maximaal twee major-versies naast elkaar, `/core/changelog` een openbare changelog, en `/core/deprecation-schedule` een uitfaseringsschema wanneer een versie of onderdeel wordt uitgefaseerd. Voor de API-versie is er dus geen keuze; de vrijheid zit in de versionering van het artefact en in het proces eromheen.
 
 ## Decision
 
@@ -74,17 +74,22 @@ Deze paragraaf is de branchingstrategie van MOZa. Andere documentatie, zoals `Do
 
 - De git-tag is de identiteit van een release. Image-tag, versie-endpoint, SBOM, attestatie en GitHub Release verwijzen ernaar.
 - De versie is overal gelijk.
-- De release-tooling stelt het nummer voor uit de pull-request-titels sinds de vorige tag, en een mens kan het bijstellen voordat de tag wordt gezet.
+- De release-tooling stelt het nummer voor uit de pull-request-titels sinds de laatste gepubliceerde release, en een mens kan het bijstellen voordat de tag wordt gezet.
 
 De route hangt af van het artefacttype:
 
 1. **Services: via een concept-release.** Pull requests landen op `main` zonder dat er een versienummer in een bestand verandert. Een release verloopt zo:
    1. Een mens start de releaseworkflow. De tooling stelt het nummer voor; de mens stelt het zo nodig bij. De workflow zet de tag op een commit in `main`, of bij een hotfix in de `release/x.y`-branch.
-   2. De tag triggert de releasebuild, die de versie als parameter meekrijgt (bij Maven `-Drevision=1.3.0`). De tooling maakt daarnaast een concept-release (draft GitHub Release) met de voorgestelde release notes.
+   2. De releasebuild draait met de versie als parameter (bij Maven `-Drevision=1.3.0`). De tooling maakt daarnaast een concept-release (draft GitHub Release) met de voorgestelde release notes.
    3. De releasebuild gaat naar `stable` en wordt daar gevalideerd (paragraaf 7).
    4. Na een geslaagde validatie publiceert een mens de concept-release. Pas dan gaat de release verder naar productie.
 
-   Faalt de validatie, dan blijft de tag staan, want die is onveranderlijk. De concept-release wordt verwijderd en de volgende release krijgt een nieuw nummer, bijvoorbeeld `1.3.1`. Een versienummer kan dus verloren gaan zonder productie te halen. Er komt geen extra pull request per release.
+   Een tag die een workflow met het standaard-`GITHUB_TOKEN` pusht, start zelf geen nieuwe workflow. Een repository kiest daarom een van twee werkwijzen om de releasebuild te starten:
+
+   - De releasebuild draait als latere job in dezelfde workflow, na de job die de tag zet (`needs:`).
+   - De workflow zet de tag met een token van een GitHub App, bijvoorbeeld via `actions/create-github-app-token`. Zo'n tag start wél een workflow op `push: tags`, die de build uitvoert.
+
+   Faalt de validatie, dan blijft de tag staan: een tag-ruleset op `v*` verbiedt het wijzigen en verwijderen van versietags. De concept-release wordt verwijderd en de volgende release krijgt een nieuw nummer, bijvoorbeeld `1.3.1`. Een versienummer kan dus verloren gaan zonder productie te halen. De release notes en de bump van `1.3.1` worden berekend vanaf de laatste gepubliceerde release, niet vanaf de mislukte tag; bij GitHub kan dat met `previous_tag_name`. Zo verdwijnt wat in `1.3.0` zat niet uit de notes. Er komt geen extra pull request per release.
 
 2. **Libraries: via een release-pull-request.** De tooling opent een pull request die het versiebestand bijwerkt; bij de merge zet zij de tag op die commit. Voor een library die naar Maven Central gaat is dit de logische route, omdat daar de pom zelf het gepubliceerde artefact is.
 
@@ -99,7 +104,7 @@ In het lichte regime geldt dezelfde route; alleen de release notes zijn vrij.
 
 Bij services vervalt daarmee de permanente `-SNAPSHOT`-versie die nu op meerdere hoofdbranches staat.
 
-**Bepaling van de bump.** Elke pull request krijgt een Conventional Commit-prefix in de titel: `fix:` geeft een patch, `feat:` een minor, en `!` of `BREAKING CHANGE:` een major. Een prefix is op élke pull request verplicht — de CI-controle laat geen titel zonder geldige prefix door — maar niet elke prefix leidt tot een bump. Andere prefixes, zoals `chore:`, `docs:`, `refactor:`, `test:`, `build:`, `ci:`, `perf:` en `style:`, tellen niet mee; Dependabot gebruikt bijvoorbeeld `build(deps):`. Zonder die controle verwatert de conventie, en daarmee de release notes.
+**Bepaling van de bump.** Elke pull request krijgt een Conventional Commit-prefix in de titel: `fix:` en `perf:` geven een patch, `feat:` een minor, en een `!` in de titel (bijvoorbeeld `feat!:`) een major. Een `BREAKING CHANGE:`-footer volstaat niet, omdat de tooling alleen de titel leest. Een prefix is op élke pull request verplicht — de CI-controle laat geen titel zonder geldige prefix door — maar niet elke prefix leidt tot een bump. Andere prefixes, zoals `chore:`, `docs:`, `refactor:`, `test:`, `build:`, `ci:` en `style:`, tellen niet mee; Dependabot gebruikt bijvoorbeeld `build(deps):`. Zonder die controle verwatert de conventie, en daarmee de release notes.
 
 **Tagformaat.** `vMAJOR.MINOR.PATCH`, bijvoorbeeld `v1.2.0`.
 
@@ -120,7 +125,7 @@ Per artefacttype geldt een kanaal:
 - **GitHub Releases** — voor elke repository in het volle regime, met tag en release notes; in het lichte regime bij een betekenisvolle wijziging en zodra iets op `stable` te zien moet zijn. Dit is het fundament: zonder tag is er geen versie om over te praten.
 - **GitHub Container Registry** — voor container-images, met een semver-tag naast de immutable digest.
 - **Maven Central** — voor herbruikbare libraries, onder de namespace `nl.mijnoverheidzakelijk`.
-- **Harbor van de LPC** — de registry waaruit de Logius Private Cloud images haalt. De LPC kan GitHub niet benaderen, maar GHCR wel. Een pipeline in LPC-GitLab kopieert het image op digest van GHCR naar Harbor van de LPC, zonder het opnieuw te bouwen; de digest blijft daarbij gelijk. Dat is getest in [#1199](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1199).
+- **Harbor van de LPC** — de registry waaruit de Logius Private Cloud images haalt. De LPC kan GitHub niet benaderen, maar GHCR wel. Een pipeline in LPC-GitLab haalt het image via een proxy op digest uit GHCR en zet het in Harbor van de LPC onder dezelfde semver-tag, zonder het opnieuw te bouwen. De digest blijft daarbij gelijk; de kopie gebeurt met skopeo `--preserve-digests`. Dat is getest in [#1280](https://github.com/MinBZK/MijnOverheidZakelijk/pull/1280). Zonder semver-tag valt het image buiten het bewaarbeleid voor releases (O3b).
 - **Harbor en Nexus van het Standaard Platform** — de keten van de PoC-omgeving. De pipeline daar bouwt het image nu zelf opnieuw uit de broncode. Dat valt buiten de promotieregel uit paragraaf 7 zolang die omgeving geen deel is van de route naar productie.
 
 **Onveranderlijkheid.** Een gepubliceerde versie ligt vast. Een versie-tag wordt niet verplaatst en niet overschreven; een fout in een release leidt tot een nieuwe patch-versie. Uitrollen gebeurt op digest, niet op tag. De pipeline geeft de digest van een eigen image door. Die digest wordt niet in een bestand in de bronrepository vastgelegd, want dan levert elke release een extra pull request op om hem vast te pinnen.
@@ -129,7 +134,7 @@ Wijzigbare tags vervallen. Een tag als `:latest`, die telkens naar een ander art
 
 **Moment van publiceren.** Een merge naar `main` bouwt en scant het image als controle, maar publiceert het niet. Zo blijkt vóór de release of het image te bouwen is en of er nieuwe kwetsbaarheden in het basis-image zitten, en kost een mislukte build geen versienummer. Gepubliceerde images ontstaan alleen bij een preview (`pr-<nummer>`) en bij een release-tag. Alleen een release-tag levert een onveranderlijke versie met release notes op.
 
-**Herkomst.** Bij elke release in het volle regime wordt een CycloneDX-SBOM als asset meegeleverd, samen met een build provenance attestation. Dat sluit aan op de OpenSSF Scorecard-workflows die al in het merendeel van de repositories draaien, en weegt zwaar bij publieke code en binnen het BIO-kader.
+**Herkomst.** Bij elke release in het volle regime wordt een CycloneDX-SBOM als asset meegeleverd, samen met een build provenance attestation. Dat sluit aan op de OpenSSF Scorecard-workflows die al in een deel van de repositories draaien, en weegt zwaar bij publieke code en binnen het BIO-kader.
 
 ### 6. Release-documentatie
 
@@ -139,13 +144,13 @@ Release notes zijn gericht op de Product Owner en de technische beheerders. Ze b
 
 Wat in een nieuwe major-versie verdwijnt of verandert, wordt minimaal één minor-release eerder al als deprecated gemarkeerd. De aankondiging zit dus in de release *vóór* de breaking change, niet in de release die hem doorvoert: een afnemer ziet de waarschuwing terwijl zijn integratie nog werkt. `/core/transition-period` begrenst dit al tot maximaal twee major API-versies naast elkaar; de exacte ondersteuningstermijn volgt uit open punt O3a.
 
-De GitHub Release is de bron van release-informatie. Een `CHANGELOG.md` in de repository is niet verplicht; de lijst met GitHub Releases is de historie. De Structurizr-documentatie verwijst daarnaar in plaats van haar te dupliceren.
+De GitHub Release is de bron van release-informatie. Een `CHANGELOG.md` in de repository is niet verplicht; de lijst met GitHub Releases is de historie, en is daarmee ook de openbare changelog die `/core/changelog` vraagt. De Structurizr-documentatie verwijst daarnaar in plaats van haar te dupliceren.
 
 ### 7. Traceerbaarheid en omgevingen
 
-Elke service maakt zijn versie, commit-sha en buildtijdstip zichtbaar via een versie-endpoint en als OCI-label op het image. Die drie waarden staan niet in de broncode — op het moment van schrijven bestaan ze nog niet — maar worden bij de build uit de git-tag en de commit afgeleid en in het artefact gebakken.
+Elke service maakt zijn versie, commit-sha en buildtijdstip zichtbaar via een versie-endpoint en als label op het image. Die drie waarden staan niet in de broncode — op het moment van schrijven bestaan ze nog niet — maar worden bij de build uit de git-tag en de commit afgeleid en in het artefact gebakken.
 
-Voor het label geldt de bestaande OCI-conventie: de annotaties `org.opencontainers.image.version`, `.revision` en `.created`. Voor het endpoint ligt het formaat nog niet vast; voor de Quarkus-services ligt de `quarkus-info`-extensie voor de hand, die `/q/info` serveert met onder meer git- en buildgegevens. Dat wordt bij de eerste invoering vastgesteld, zodat elke service hetzelfde oplevert en het overzicht ze op één manier kan uitlezen.
+Voor de labels gelden de sleutels uit de OCI-conventie voor annotaties: `org.opencontainers.image.version`, `.revision` en `.created`. Voor het endpoint ligt het formaat nog niet vast; voor de Quarkus-services ligt de `quarkus-info`-extensie voor de hand, die `/q/info` serveert met onder meer git- en buildgegevens. Dat wordt bij de eerste invoering vastgesteld, zodat elke service hetzelfde oplevert en het overzicht ze op één manier kan uitlezen.
 
 Daarnaast komt er één overzicht dat per omgeving toont welke versie er draait. Zonder dat overzicht blijft het probleem uit de context bestaan, ook met versienummers. Het overzicht wordt afgeleid, niet bijgehouden: het leest per omgeving de versie-endpoints uit. Een bestand dat bij elke uitrol wordt bijgewerkt, loopt achter zodra dat een keer wordt overgeslagen. Voor de uitrol vanuit GitHub Actions leggen GitHub Environments daarnaast al vast welke commit wanneer naar welke omgeving ging.
 
@@ -158,7 +163,7 @@ Er is dus geen omgeving die de laatste stand van `main` draait. Eén wijziging l
 
 Naast `stable` en de previews mag een project losse deployments hebben, bijvoorbeeld voor een demo. Zo'n deployment draait een gepubliceerd image op digest, staat in het overzicht per omgeving en heeft een eigenaar die hem opruimt wanneer hij niet meer nodig is.
 
-Artefacten worden gepromoveerd tussen omgevingen, niet per omgeving opnieuw gebouwd: dezelfde digest gaat van ontwikkel- naar productieomgeving. Opnieuw bouwen per omgeving betekent dat iets anders wordt getest dan wordt uitgerold. Promotie begint bij de releasebuild: de build die de tag triggert levert de digest die op `stable` wordt gevalideerd en daarna naar productie gaat.
+Artefacten worden gepromoveerd tussen omgevingen, niet per omgeving opnieuw gebouwd: dezelfde digest gaat van `stable` naar productie. Opnieuw bouwen per omgeving betekent dat iets anders wordt getest dan wordt uitgerold. Promotie begint bij de releasebuild: die levert de digest die op `stable` wordt gevalideerd en daarna naar productie gaat.
 
 Terugrollen is terugkeren naar de versie die vóór de laatste uitrol op die omgeving draaide, uitgerold op de digest daarvan. Meestal is dat de vorige release, maar niet altijd, bijvoorbeeld na een hotfix op een oudere lijn. Wie tot een rollback besluit, binnen welke termijn en met welk escalatiepad, legt elk systeem vast volgens besluit 24 van ADR 0025.
 
@@ -207,25 +212,25 @@ Wat deze keuze kost: de ouderdom staat niet in het nummer maar wordt uit het end
 ### Risico's
 
 - Een half doorgevoerde commit-conventie levert onbetrouwbare release notes op. Daarom is de CI-controle geen optionele toevoeging maar onderdeel van het besluit.
-- De route naar de Logius Private Cloud hangt aan de kopieerpipeline in LPC-GitLab. Kopieert die op tag in plaats van op digest, of wordt het image daar alsnog opnieuw gebouwd, dan breekt de herkomstketen uit paragraaf 5 op het laatste stuk.
-- Omdat het versienummer onder SemVer niets over ouderdom zegt, rust die informatiebehoefte volledig op het versie-endpoint en het OCI-label. Wordt dat onderdeel uitgesteld, dan levert deze ADR minder op dan bedoeld.
+- De route naar de Logius Private Cloud hangt aan de kopieerpipeline in LPC-GitLab. Kopieert die zonder semver-tag, of komt er een andere digest in Harbor, bijvoorbeeld doordat het image daar opnieuw wordt gebouwd, dan breekt de herkomstketen uit paragraaf 5 op het laatste stuk of ruimt Harbor de release op.
+- Omdat het versienummer onder SemVer niets over ouderdom zegt, rust die informatiebehoefte volledig op het versie-endpoint en het image-label. Wordt dat onderdeel uitgesteld, dan levert deze ADR minder op dan bedoeld.
 - De regimeregel werkt alleen als `developmentStatus` per repository klopt. Staat dat veld overal op dezelfde waarde, dan maakt de regel geen onderscheid en valt het beleid terug op een oordeel per geval.
 
 ### Open punten
 
 Deze punten vergen uitzoekwerk en zijn geen onderdeel van dit besluit. O1 is beantwoord en blijft staan omdat andere documenten ernaar verwijzen.
 
-**O1 — Hoe landt een release op de Logius Private Cloud?** *Beantwoord.* De LPC kan GitHub niet benaderen, maar GHCR wel, zonder GitHub-account. Een pipeline in LPC-GitLab kopieert het image op digest van GHCR naar Harbor van de LPC, zonder het opnieuw te bouwen. Dat is getest in [#1199](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1199). Daarmee blijft de digest gelijk tot en met productie, en houden de attestatie uit paragraaf 5 en het promotiemodel uit paragraaf 7 stand. Het bewaarbeleid van Harbor van de LPC staat bij O3b.
+**O1 — Hoe landt een release op de Logius Private Cloud?** *Beantwoord.* De LPC kan GitHub niet benaderen, maar GHCR wel, via een proxy. Een pipeline in LPC-GitLab kopieert het image met skopeo `--preserve-digests` van GHCR naar Harbor van de LPC, zonder het opnieuw te bouwen. Dat is getest in [#1280](https://github.com/MinBZK/MijnOverheidZakelijk/pull/1280), voor issue [#1199](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1199). Daarmee blijft de digest gelijk tot en met productie, en houden de attestatie uit paragraaf 5 en het promotiemodel uit paragraaf 7 stand. Het bewaarbeleid van Harbor van de LPC staat bij O3b.
 
 **O3a — Ondersteuningstermijn van oude major API-versies.** Hoe lang blijft een major-versie bereikbaar nadat de opvolger uit is, uitgedrukt in maanden? `/core/transition-period` begrenst het al tot twee naast elkaar; de termijn zelf is een productbesluit. *Belegd bij PO en architectuur; hoort bij paragraaf 6.*
 
 **O3b — Bewaartermijn van artefacten.** Hoe lang blijven images en jars in de registries beschikbaar? Dit begrenst hoe ver terug de rollbackprocedure uit paragraaf 7 reikt: je kunt niet terug naar een digest die is opgeruimd. Releases op Maven Central zijn permanent, dus dit betreft alleen images en interne registries.
 
-Voor Harbor van de LPC is het beleid bekend. Per repository blijven bewaard: de drie laatst gepushte artefacten, ongeacht hun tag; de zeven laatst gepushte artefacten met een tag die past op `*.*.*`; en `latest`. Wat onder geen van die regels valt, ruimt Harbor dagelijks op. Terugrollen op de LPC reikt daarmee tot de laatste zeven releases. Een pre-release als `1.3.0-rc.1` past ook op `*.*.*` en neemt dan de plek van een release in.
+Voor Harbor van de LPC is het beleid bekend, volgens opgave van LPC-beheer. Per repository blijven bewaard: de drie laatst gepushte artefacten, ongeacht hun tag; de zeven laatst gepushte artefacten met een tag die past op `*.*.*`; en `latest`. Wat onder geen van die regels valt, ruimt Harbor dagelijks op. Terugrollen op de LPC reikt daarmee tot de laatste zeven releases. Een pre-release als `1.3.0-rc.1` past ook op `*.*.*` en neemt dan de plek van een release in.
 
 Open is nog of zeven releases voldoende is, en wat er geldt voor GHCR en de overige registries. *Belegd bij platform- en beheerteam.*
 
-*Buiten scope:* het gebruik van code.overheid.nl is voor nu geparkeerd.
+*Buiten scope:* het gebruik van code.overheid.nl is voor nu geparkeerd. Dit was eerder open punt O2.
 
 ### Vervolg
 

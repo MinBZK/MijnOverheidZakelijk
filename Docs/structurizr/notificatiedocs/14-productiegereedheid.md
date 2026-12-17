@@ -26,10 +26,21 @@ Bij **decentrale regie** levert de DV het contactadres zelf mee; bij **centrale 
 
 | Besluit | Waarom open | Story |
 | --- | --- | --- |
-| Domeinnaam | Wordt uitgewerkt in de context van FSC: het adres waaronder de Inway de NMC ontsluit | [#1148](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1148) |
+| Domeinnaam | Volgt de naamgevingsconventie uit [ADR 0026](../decisions/0026-naamgevingsconventie-domeinen-en-hostnamen.md). Open tot de naam van het gedeelde subdomein is gekozen en het domein is toegekend; eerst wordt uitgezocht of `.gov.nl` mogelijk is. De hostnamen staan onder "Hostnamen" | [#1148](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1148) |
 | Valt de NMC onder de Cyberbeveiligingswet? | Vraagt juridische/compliance-input (besluit 13) | [#1202](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1202) |
 | Wie besluit tot rollback | ADR 0022 legt de mechaniek vast, niet wie besluit en binnen welke termijn (besluit 24) | [#1249](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1249) |
 | RTO en RPO | Bepalen de back-upfrequentie en de herstelvoorzieningen (besluit 10) | [#1170](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1170) |
+
+## Hostnamen
+
+Volgens [ADR 0026](../decisions/0026-naamgevingsconventie-domeinen-en-hostnamen.md) krijgt de NMC het label `notificatiedienst`. Dit zijn de adressen waaronder de Inway de NMC ontsluit ([ADR 0025](../decisions/0025-productiegereedheid-backendsystemen.md), besluit 5). `<subdomein>` en `<domein>` liggen nog niet vast. Of de testomgeving ook onder dit domein draait, is nog open.
+
+| Omgeving | Hostnaam |
+| --- | --- |
+| test | `tst.notificatiedienst.<subdomein>.<domein>` |
+| acceptatie | `acc.notificatiedienst.<subdomein>.<domein>` |
+| pre-productie | `preprod.notificatiedienst.<subdomein>.<domein>` |
+| productie | `notificatiedienst.<subdomein>.<domein>` |
 
 ## Uitwerking per besluit
 
@@ -61,8 +72,8 @@ Bij **decentrale regie** levert de DV het contactadres zelf mee; bij **centrale 
 | 5 | Verkeer met NotifyNL | Actie nodig | De NMC en NotifyNL zijn onderdelen van de Notificatiedienst, maar draaien in verschillende clusters. Het verkeer loopt daarom rechtstreeks over internet, zonder FSC, met mTLS in beide richtingen bovenop de JWT en het bearer-token ([ADR 0034](https://docs.mijnoverheidzakelijk.nl/main/decisions/34/)). De receipt-callback is daardoor een publiek endpoint naast de Inway | [#1583](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1583) |
 | 5 | Domein melden bij Min AZ | Besluit nodig | Te onderzoeken (BA); open besluit in ADR 0025 | [#1149](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1149) |
 | 6 | DV/OV-certificaat | Niet van toepassing | | [#1167](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1167) |
-| 6 | internet.nl-test | Actie nodig | Op het Inway-adres van de NMC, zodra dat er is (#1148) | [#866](https://github.com/MinBZK/MijnOverheidZakelijk/issues/866) |
-| 6 | SSL Labs-test | Actie nodig | Op het Inway-adres van de NMC, zodra dat er is (#1148) | [#1168](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1168) |
+| 6 | internet.nl-test | Actie nodig | Op het Inway-adres van de NMC (productie onder Hostnamen), zodra dat er is (#1148) | [#866](https://github.com/MinBZK/MijnOverheidZakelijk/issues/866) |
+| 6 | SSL Labs-test | Actie nodig | Op het Inway-adres van de NMC (productie onder Hostnamen), zodra dat er is (#1148) | [#1168](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1168) |
 | 6 | `security.txt` | Niet van toepassing | Melden loopt via de `SECURITY.md` van MinBZK. Het bestand staat nu nog in de code (`.well-known/security.txt`) | |
 | 7 | Response headers | Actie nodig | Headers uit de API Design Rules, in de applicatie. HSTS ook: via FSC zetten de outway en de inway hem niet. De JWKS wijkt bewust af van `no-store` | [#1172](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1172) |
 | 8 | Herleidbaarheid aanroeper | Actie nodig | Nagaan wat Inway en LPC-gateways doorgeven. LDV staat in de ZAD-projecten van de NMC nog uit (`LOGBOEKDATAVERWERKING_ENABLED=false`) | [#1169](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1169) |

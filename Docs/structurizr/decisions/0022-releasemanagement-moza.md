@@ -50,15 +50,17 @@ Elk teamlid mag een release uitbrengen; er komt geen aparte release-managerrol. 
 
 Elke merge naar `main` wordt gebouwd en gecontroleerd, maar niet uitgerold (paragraaf 5). Een *versie* wordt uitgebracht wanneer er iets te melden valt aan afnemers of beheer, of wanneer iets op `stable` te zien moet zijn; niet op een vast ritme.
 
-Een hotfix volgt dezelfde weg: een pull request, een review en een release. Het verschil zit in de urgentie en, wanneer productie op een oudere versie draait, in de branch waarop hij landt.
+Een hotfix volgt dezelfde weg: een pull request, een review en een release. Het verschil zit in de urgentie en in de branch: een hotfix landt altijd op een `release/x.y`-branch (paragraaf 3).
 
 ### 3. Branching en merge
 
-`main` is de enige langlevende branch. Ontwikkeling gebeurt in feature-branches die via een pull request naar `main` worden gemerged. Een release is een tag op een commit in `main`, of bij een hotfix op een commit in een `release/x.y`-branch.
+`main` is de enige langlevende ontwikkelbranch. Ontwikkeling gebeurt in feature-branches die via een pull request naar `main` worden gemerged. Een release is een tag op een commit in `main`, of bij een hotfix op een commit in een `release/x.y`-branch.
 
-Een `release/x.y`-branch wordt alleen aangemaakt wanneer een productieversie moet worden gepatcht terwijl `main` al verder is. De branch wordt afgetakt van de tag van die productieversie. De fix wordt **op die branch gemaakt en gereviewd**, en levert een patch-release op die lijn op. Daarna gaat dezelfde fix naar `main`, via cherry-pick of, als de code daar al is veranderd, via een eigen pull request.
+Een hotfix gaat **altijd** via een `release/x.y`-branch, ook als `main` nog op de productieversie staat. Of `main` al verder is, kan tijdens een hotfix veranderen; via een vaste branch komt er nooit ongemerkt ander werk mee in de hotfix-release. De branch wordt afgetakt van de tag van de productieversie en is genoemd naar de major en minor daarvan: draait productie `1.3.0`, dan wordt het `release/1.3`. De fix wordt **op die branch gemaakt en gereviewd**, en levert een patch-release op, hier `1.3.1`. Daarna gaat dezelfde fix naar `main`, via cherry-pick of, als de code daar al is veranderd, via een eigen pull request.
 
 Die volgorde houdt de weg naar productie kort en voorspelbaar, en dat weegt in een hotfixsituatie het zwaarst. Het risico is dat de fix op `main` wordt vergeten en de fout bij de volgende release terugkeert. Daarom is de hotfix pas af wanneer ook de pull request naar `main` is gemerged.
+
+De branch blijft staan zolang die lijn in productie draait, zodat een tweede of derde fix (`1.3.2`, `1.3.3`) op dezelfde branch landt. Draait productie een nieuwere lijn, dan mag de branch weg; de tags bewaren de historie.
 
 Merges gebeuren met squash. Merge commits en rebase worden in de repository-instellingen uitgezet. Omdat de titel van de pull request bij squash het commitonderwerp wordt, is die titel de plaats waar de aard van de wijziging wordt vastgelegd.
 
@@ -182,7 +184,7 @@ Zes keuzes hadden een reëel alternatief. Hieronder staat waarom het de andere k
 
 Wat deze keuze kost: de ouderdom staat niet in het nummer maar wordt uit het endpoint of het image-label gelezen. Daarmee is paragraaf 7 geen prettige toevoeging maar een dragend onderdeel. Daarnaast vergt elke release een beoordeling of er sprake is van een breaking change — een vraag die onder CalVer niet bestaat.
 
-**Trunk-based in plaats van GitFlow.** De bestaande documentatie beschreef GitFlow met `develop` en `release/x.x.x`. Dat model is nooit toegepast; in de praktijk is er alleen `main`. De keuze is dus niet om iets af te schaffen maar om vast te leggen wat er gebeurt, en de documentatie daarop te corrigeren in plaats van andersom. De complexiteit van een releasebranch wordt alleen betaald wanneer er werkelijk een oude lijn gepatcht moet worden.
+**Trunk-based in plaats van GitFlow.** De bestaande documentatie beschreef GitFlow met `develop` en `release/x.x.x`. Dat model is nooit toegepast; in de praktijk is er alleen `main`. De keuze is dus niet om iets af te schaffen maar om vast te leggen wat er gebeurt, en de documentatie daarop te corrigeren in plaats van andersom. De complexiteit van een releasebranch wordt alleen betaald bij een hotfix. Overwogen is om die branch alleen te maken wanneer `main` al verder is dan productie. Dat is afgevallen: of `main` verder is, kan tijdens de hotfix omslaan, en dan komt ander werk ongemerkt mee in de hotfix-release. Een vaste werkwijze is in een hotfixsituatie veiliger dan een afweging per geval.
 
 **Voor services de versie bij de build invullen, niet in een release-PR.** Overwogen is één route voor alles: een release-pull-request die het versiebestand bijwerkt. Dat houdt het nummer zichtbaar in de bestanden, maar kost bij elke release een extra pull request die de volledige CI en de merge queue door moet. In een multi-module repository raakt die alle buildbestanden tegelijk. Is er een basis-image op de hash van die bestanden gepind, dan volgt daarna nog een pull request om die pin bij te werken. Voor een service levert dat niets op wat de tag niet al geeft: de versie is aan de tag af te lezen, en image-tag en versie-endpoint worden toch al bij de build uit de tag afgeleid. Voor een library die naar Maven Central gaat ligt dat anders, want daar is de pom zelf het gepubliceerde artefact. Daar is de release-pull-request de route. Omdat de pom dan een vaste versie heeft, is de `flatten-maven-plugin` niet nodig; die is alleen nodig om een pom met `${revision}` kloppend te publiceren.
 

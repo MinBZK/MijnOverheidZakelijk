@@ -2,7 +2,7 @@
 
 ### Branching strategie
 
-Elke wijziging wordt in een eigen feature-branch ontwikkeld en na review via een pull request naar `main` gemerged. Voor de componenten op ZAD rolt een merge naar `main` de wijziging uit naar de `stable`-omgeving.
+De branchingstrategie staat in paragraaf 3 van [ADR 0022](https://docs.mijnoverheidzakelijk.nl/main/decisions/22/), samen met de afspraken over versienummering, publiceren en release-documentatie.
 
 ### Omgevingen
 
@@ -37,7 +37,7 @@ De details per systeem staan in het deploymenthoofdstuk van de [Profiel Service]
 ### Uitrol naar de LPC
 
 Voor de Logius Private Cloud (LPC) gaat de broncode niet naar GitLab. Een pipeline in LPC-GitLab kopieert het image dat op GitHub gebouwd is van GHCR naar Harbor van de LPC, met dezelfde digest. Het image op de LPC is daarmee hetzelfde image dat op ZAD heeft gedraaid.
-Kies bij het kopiëren een tag die niet verandert, zoals `main-<sha7>` of een releasetag. Een tag `pr-<nummer>` wordt bij elke push overschreven. Het bewaarbeleid van Harbor ruimt oudere images zonder releasetag op, dus terugrollen naar een oudere versie vraagt een releasetag.
+Kies bij het kopiëren een tag die niet verandert, zoals `main-<sha7>` of een releasetag. Dit is een tussensituatie: na invoering van ADR 0022 worden op `main` geen images meer gepubliceerd en gaan alleen releases naar de LPC. Een tag `pr-<nummer>` wordt bij elke push overschreven. Het bewaarbeleid van Harbor ruimt oudere images zonder releasetag op, dus terugrollen naar een oudere versie vraagt een releasetag.
 
 ### Harbor
 

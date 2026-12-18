@@ -14,7 +14,7 @@ Voor ontwikkeling wordt ZAD (Rijks ICT Gilde) gebruikt (project `nd-j7s`, compon
 
 Het image wordt met Jib gebouwd (basis `eclipse-temurin:25-jre`, non-root) en gepubliceerd naar de GitHub Container Registry: `ghcr.io/minbzk/moza-notificatiemanagementcomponent`. Een commit op `main` krijgt de tag `main-<sha7>`, een pull request de tag `pr-<nummer>`.
 
-Voor de LPC kopieert een pipeline in LPC-GitLab het image van GHCR naar Harbor van de LPC, met dezelfde digest. Die route is met het image van de NMC getest. Gebruik daarvoor een `main-<sha7>`-tag of een releasetag: een `pr-<nummer>`-tag wordt bij elke push overschreven. Zie [Deployment](https://docs.mijnoverheidzakelijk.nl/main/deployment/).
+Voor de LPC kopieert een pipeline in LPC-GitLab het image van GHCR naar Harbor van de LPC, met dezelfde digest. Die route is met het image van de NMC getest. Gebruik daarvoor een `main-<sha7>`-tag of een releasetag: een `pr-<nummer>`-tag wordt bij elke push overschreven. Dit is een tussensituatie: na invoering van ADR 0022 worden op `main` geen images meer gepubliceerd en gaan alleen releases naar de LPC. Zie [Deployment](https://docs.mijnoverheidzakelijk.nl/main/deployment/).
 
 ### CI/CD
 

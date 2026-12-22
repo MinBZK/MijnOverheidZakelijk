@@ -74,6 +74,7 @@ Niet gekozen. Een logregel wordt na het schrijven niet meer gewijzigd, dus het a
 * Logregels die vóór deze beslissing zijn geschreven, behouden hun eerdere waarde.
 * Een URN is niet te openen. Wie een logregel leest, zoekt de verwerkingsactiviteit op in deze ADR.
 * De URN's houden `moz` in de naam, ook als een systeem later buiten MOZa wordt beheerd.
+* De namespace `urn:nl` is niet bij IANA geregistreerd. Er moet nog een URN-namespace worden gekozen en geregistreerd.
 * Het Register is een document. Een wijziging in de verwerkingsactiviteiten vraagt een wijziging van deze ADR.
 * Deze ADR beschrijft de verwerkingsactiviteiten vanuit de systemen. De grondslag, de categorieën van gegevens en betrokkenen en de bewaartermijn per activiteit staan er niet in. Die horen in het verwerkingsregister volgens AVG artikel 30 van de verwerkingsverantwoordelijke.
 

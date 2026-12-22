@@ -23,15 +23,13 @@ Elke logregel in het Logboek Dataverwerkingen draagt het veld `dpl.core.processi
 
 De standaard legt niet vast hoe verwerkingsactiviteiten zich verhouden tot operaties. Een verwerkingsactiviteit is een activiteit die de organisatie onderkent en waarbinnen dataverwerkingen plaatsvinden. De operatie zelf staat in het veld `name` van de logregel.
 
-Het berichtenmagazijn en de berichtenuitvraag van het Federatief Berichtenstelsel (FBS) gebruiken een URN, bijvoorbeeld `urn:nl:moz:fbs:verwerkingsactiviteit:berichtenmagazijn:ophalen`. Een URN is een geldige absolute URI.
-
 Voor de Profielservice en het Notificatie Management Component (NMC) is nog geen verwerkingsregister volgens AVG artikel 30 gepubliceerd waar de logregels naar kunnen verwijzen.
 
 ## Decision
 
 1. **Deze ADR is het Register voor de Profielservice en het NMC.** De tabellen hieronder beschrijven de verwerkingsactiviteiten waar de logregels naar verwijzen.
 2. **Een verwerkingsactiviteit beschrijft een doel.** Operaties die hetzelfde doel dienen, loggen onder dezelfde verwerkingsactiviteit. Het veld `name` onderscheidt de operaties. Een operatie die meer dan één doel kan dienen, logt onder de verwerkingsactiviteit van het doel waarvoor zij wordt uitgevoerd en staat in de tabel bij elk van die activiteiten.
-3. **De waarde van `dpl.core.processing_activity_id` is een URN van de vorm `urn:nl:moz:<systeem>:verwerkingsactiviteit:<activiteit>`.** Het systeem is `profielservice` of `nmc`. De activiteit is een korte naam in kleine letters, met koppeltekens tussen de woorden. Het berichtenmagazijn en de berichtenuitvraag gebruiken dezelfde opbouw onder `urn:nl:moz:fbs`.
+3. **De waarde van `dpl.core.processing_activity_id` is een URN van de vorm `urn:nl:moz:<systeem>:verwerkingsactiviteit:<activiteit>`.** Het systeem is `profielservice` of `nmc`. De activiteit is een korte naam in kleine letters, met koppeltekens tussen de woorden. Een URN is een geldige absolute URI.
 4. **De URN is een vaste identificatie en geen adres.** De relatie tussen een logregel en het Register loopt via de tabellen in deze ADR.
 5. **Een URN verandert niet van betekenis en wordt niet hergebruikt.** Verandert het doel van een verwerkingsactiviteit, dan krijgt zij een nieuwe URN en blijft de oude in de tabel staan als vervallen. Een aanvulling op de omschrijving of op de lijst met operaties is een wijziging van deze ADR. De Git-historie van dit bestand legt elke wijziging met tijdstip vast en is daarmee de versiehistorie van het Register.
 6. **Elke operatie die een logregel schrijft, staat in de tabel.** Een nieuwe operatie komt bij een bestaande verwerkingsactiviteit of krijgt een nieuwe.
@@ -70,18 +68,16 @@ Niet gekozen. Een logregel wordt na het schrijven niet meer gewijzigd, dus het a
 ## Consequences
 
 * Elke logregel van de Profielservice en het NMC is via de URN te herleiden naar een omschreven verwerkingsactiviteit.
-* De Profielservice, het NMC, het berichtenmagazijn en de berichtenuitvraag gebruiken dezelfde opbouw voor hun verwerkingsactiviteiten.
+* De Profielservice en het NMC gebruiken dezelfde opbouw voor hun verwerkingsactiviteiten.
 * Logregels die vóór deze beslissing zijn geschreven, behouden hun eerdere waarde.
 * Een URN is niet te openen. Wie een logregel leest, zoekt de verwerkingsactiviteit op in deze ADR.
 * De URN's houden `moz` in de naam, ook als een systeem later buiten MOZa wordt beheerd.
-* De namespace `urn:nl` is niet bij IANA geregistreerd. Er moet nog een URN-namespace worden gekozen en geregistreerd.
+* De namespace `urn:nl` is niet bij IANA geregistreerd. Er moet nog een definitieve URN-namespace worden gekozen en geregistreerd.
 * Het Register is een document. Een wijziging in de verwerkingsactiviteiten vraagt een wijziging van deze ADR.
 * Deze ADR beschrijft de verwerkingsactiviteiten vanuit de systemen. De grondslag, de categorieën van gegevens en betrokkenen en de bewaartermijn per activiteit staan er niet in. Die horen in het verwerkingsregister volgens AVG artikel 30 van de verwerkingsverantwoordelijke.
 
 ### Buiten deze beslissing
 
-* De opname van deze verwerkingsactiviteiten in het verwerkingsregister volgens AVG artikel 30.
-* De verwerkingsactiviteiten van het berichtenmagazijn en de berichtenuitvraag.
 * Welke verwerkingen een logregel schrijven.
 
 ## Verwijzingen

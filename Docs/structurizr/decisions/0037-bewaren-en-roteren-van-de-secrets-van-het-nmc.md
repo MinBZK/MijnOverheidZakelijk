@@ -6,8 +6,6 @@ Datum: 2026-12-22
 
 Proposed
 
-Het document gaat naar Accepted zodra de punten onder *Open besluiten* met Logius zijn afgestemd.
-
 ## Gerelateerde ADRs
 
 * [ADR 0024 Georkestreerde state machine met eventlog](0024-georkestreerde-state-machine-met-eventlog.md): de KEK en de peppers komen bij het opstarten uit de sleutelvoorziening en staan alleen in het geheugen; de pepper heeft een versie op de rij; de callback van NotifyNL kent twee tegelijk geldige tokens.

@@ -29,14 +29,14 @@ De Profielservice en het Notificatie Management Component (NMC) verwerken persoo
 
 1. **Deze ADR is het Register voor de Profielservice en het NMC.** Zij is het Register in de zin van de standaard Logboek Dataverwerkingen en het register van de verwerkingsactiviteiten volgens AVG artikel 30 voor deze twee systemen. De tabellen hieronder beschrijven de verwerkingsactiviteiten waar de logregels naar verwijzen. De paragraaf *Gegevens volgens AVG artikel 30* bevat per verwerkingsactiviteit de gegevens uit artikel 30, eerste lid. Logius is de verwerkingsverantwoordelijke.
 2. **Een verwerkingsactiviteit beschrijft een doel.** Operaties die hetzelfde doel dienen, loggen onder dezelfde verwerkingsactiviteit. Het veld `name` onderscheidt de operaties. Een operatie die meer dan één doel kan dienen, logt onder de verwerkingsactiviteit van het doel waarvoor zij wordt uitgevoerd en staat in de tabel bij elk van die activiteiten.
-3. **De waarde van `dpl.core.processing_activity_id` is een URN van de vorm `urn:nl:moz:<systeem>:verwerkingsactiviteit:<activiteit>`.** Het systeem is `profielservice` of `nmc`. De activiteit is een korte naam in kleine letters, met koppeltekens tussen de woorden. Een URN is een geldige absolute URI.
+3. **De waarde van `dpl.core.processing_activity_id` is een URN van de vorm `urn:nld:oin:<OIN>:systeem:<systeem>:verwerkingsactiviteit:<activiteit>`.** Het OIN is dat van de verwerkingsverantwoordelijke, Logius: `00000001822477348000`. Het NL GOV-profiel voor CloudEvents gebruikt dezelfde vorm voor `source`, en het NMC volgt dat profiel al. Het systeem is `profielservice` of `nmc`. De activiteit is een korte naam in kleine letters, met koppeltekens tussen de woorden. Een URN is een geldige absolute URI.
 4. **De URN is een vaste identificatie en geen adres.** De relatie tussen een logregel en het Register loopt via de tabellen in deze ADR.
 5. **Een URN verandert niet van betekenis en wordt niet hergebruikt.** Verandert het doel van een verwerkingsactiviteit, dan krijgt zij een nieuwe URN en blijft de oude in de tabel staan als vervallen. Een aanvulling op de omschrijving of op de lijst met operaties is een wijziging van deze ADR. De Git-historie van dit bestand legt elke wijziging met tijdstip vast en is daarmee de versiehistorie van het Register.
 6. **Elke operatie die een logregel schrijft, staat in de tabel.** Een nieuwe operatie komt bij een bestaande verwerkingsactiviteit of krijgt een nieuwe.
 
 ### Profielservice
 
-De URN's beginnen met `urn:nl:moz:profielservice:verwerkingsactiviteit:`.
+De URN's beginnen met `urn:nld:oin:00000001822477348000:systeem:profielservice:verwerkingsactiviteit:`.
 
 | Activiteit | Verwerkingsactiviteit | Omschrijving | Operaties (`name`) |
 |---|---|---|---|
@@ -49,13 +49,13 @@ De URN's beginnen met `urn:nl:moz:profielservice:verwerkingsactiviteit:`.
 
 ### Notificatie Management Component
 
-De URN's beginnen met `urn:nl:moz:nmc:verwerkingsactiviteit:`.
+De URN's beginnen met `urn:nld:oin:00000001822477348000:systeem:nmc:verwerkingsactiviteit:`.
 
 | Activiteit | Verwerkingsactiviteit | Omschrijving | Operaties (`name`) |
 |---|---|---|---|
 | `notificatie-versturen` | Versturen van een notificatie | Het aannemen van een notificatie van een dienstverlener en het verzenden daarvan naar de ontvanger, op een contactadres uit de Profielservice of op een adres dat de dienstverlener meegeeft. | `notificatieAannemen`, `decentraleNotificatieAannemen` |
 | `afleverstatus-terugkoppelen` | Terugkoppelen van de afleverstatus | Het ontvangen van de afleverstatus van een notificatie van NotifyNL en het leveren van die status aan de dienstverlener die de notificatie aanbood. | `afleverstatusOntvangen`, `eventsLezen`, `eventsBevestigen` |
-| `contactherstel` | Contactherstel | Het starten, opvragen en afronden of intrekken van een contactherstel voor een ontvanger die niet bereikt is. | `contactherstelStarten`, `contactherstelOpvragen`, `contactherstelBijwerken` |
+| `contactherstel` | Contactherstel | Het starten, opvragen en afronden of intrekken van een contactherstel voor een ontvanger die niet bereikt is, en het ontvangen van de terugmelding daarover van de Contactherstelservice (CHS). | `contactherstelStarten`, `contactherstelOpvragen`, `contactherstelBijwerken`, `terugmeldingOntvangen` |
 
 ### Gegevens volgens AVG artikel 30
 
@@ -108,14 +108,20 @@ De waarde is een adres als `https://mijnoverheidzakelijk.nl/verwerkingsactivitei
 
 Niet gekozen. Een logregel wordt na het schrijven niet meer gewijzigd, dus het adres moet blijven bestaan zolang de logregels bewaard worden. Het NMC blijft niet blijvend onderdeel van MOZa, en daarmee is `mijnoverheidzakelijk.nl` geen plek waar het Register van het NMC op de lange termijn staat. Een URL die niets oplevert, wekt bovendien de indruk van een kapotte verwijzing. De standaard vraagt een URI en geen adres dat te openen is.
 
+### Een URN met de naam van de verwerkingsverantwoordelijke
+
+De waarde is `urn:nl:logius:<systeem>:verwerkingsactiviteit:<activiteit>`.
+
+Niet gekozen. Een naam is voor een lezer van een logregel herkenbaarder dan een OIN, maar minder stabiel, en de namespace `urn:nl` is niet bij IANA geregistreerd.
+
 ## Consequences
 
 * Elke logregel van de Profielservice en het NMC is via de URN te herleiden naar een omschreven verwerkingsactiviteit.
 * De Profielservice en het NMC gebruiken dezelfde opbouw voor hun verwerkingsactiviteiten.
 * Logregels die vóór deze beslissing zijn geschreven, behouden hun eerdere waarde.
 * Een URN is niet te openen. Wie een logregel leest, zoekt de verwerkingsactiviteit op in deze ADR.
-* De URN's houden `moz` in de naam, ook als een systeem later buiten MOZa wordt beheerd.
-* De namespace `urn:nl` is niet bij IANA geregistreerd. Er moet nog een definitieve URN-namespace worden gekozen en geregistreerd.
+* De URN's houden het OIN van Logius, ook als een andere organisatie later de verwerkingsverantwoordelijke wordt.
+* Een lezer van een logregel herkent de verwerkingsverantwoordelijke niet aan de URN zonder het OIN op te zoeken.
 * Het Register is een document. Een wijziging in de verwerkingsactiviteiten vraagt een wijziging van deze ADR.
 * Het Register is ook het register volgens AVG artikel 30. Een wijziging in de betrokkenen, de persoonsgegevens, de ontvangers, een bewaartermijn of de beveiliging van een verwerkingsactiviteit vraagt een wijziging van deze ADR.
 

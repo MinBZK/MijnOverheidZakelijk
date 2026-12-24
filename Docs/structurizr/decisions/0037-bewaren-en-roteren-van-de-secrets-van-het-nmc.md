@@ -52,8 +52,10 @@ Het NMC en NotifyNL vormen samen de Notificatiedienst en kunnen op hetzelfde pla
    2. wachten tot elke pod en elke betrokken partij de nieuwe waarde kent;
    3. overschakelen op de nieuwe waarde;
    4. de oude waarde verwijderen zodra niets er meer van afhangt.
-7. **Een secret waar opgeslagen gegevens van afhangen, heeft een versie.** De versie staat bij de gegevens. Een oude versie vervalt pas als geen gegeven haar nog draagt.
-8. **De hash-pepper wordt niet vervangen maar krijgt een nieuwe versie.** Nieuwe pseudoniemen en HMAC's gebruiken de nieuwe versie. Een zoekopdracht en de herkenning van een herhaalde aanvraag toetsen tegen elke versie die nog in gebruik is. De correlatie tussen oude en nieuwe pseudoniemen blijft zo mogelijk voor wie de peppers heeft. Een oude versie blijft in de secretsvoorziening zolang er gegevens met die versie bestaan, in het NMC en in het logboek.
+7. **Een secret waar opgeslagen gegevens van afhangen, heeft een versie.** De versie staat bij de gegevens in het NMC. Een oude versie vervalt pas als geen gegeven haar nog nodig heeft, ook niet in een back-up die nog kan worden teruggezet.
+8. **De hash-pepper wordt niet vervangen maar krijgt een nieuwe versie.** Nieuwe pseudoniemen en HMAC's gebruiken de nieuwe versie. Een zoekopdracht en de herkenning van een herhaalde aanvraag toetsen tegen elke versie die nog in gebruik is. De correlatie tussen oude en nieuwe pseudoniemen blijft zo mogelijk voor wie de peppers heeft. Een oude versie blijft in de secretsvoorziening zolang er gegevens met die versie bestaan, in het NMC en in het logboek. Een logregel bevat geen pepperversie; voor het logboek volgt het einde uit de datum van de overschakeling (besluit 13) en de bewaartermijn.
+
+   Tijdens de overschakeling rekenen pods met verschillende huidige versies. Gelijktijdige aanvragen met dezelfde referentie gaan daarom na elkaar door een vergrendeling die op elke pod gelijk is, ongeacht de huidige versie. Zonder die vergrendeling kunnen twee pods dezelfde aanvraag tegelijk aannemen.
 9. **De rotatieaanpak per secret staat in de tabel hieronder.** De procedure per secret, met de stappen en de wachttijden per omgeving, staat in het productiegereedheidsdocument van het NMC.
 
 | Secret | Nieuwe waarde door het NMC | Handeling van een ander | Rotatieaanpak | Oude waarde vervalt |
@@ -62,15 +64,16 @@ Het NMC en NotifyNL vormen samen de Notificatiedienst en kunnen op hetzelfde pla
 | Bearer-token voor de CHS | nee | de CHS geeft het nieuwe token uit en trekt het oude in | Als bij de NotifyNL API-key: de CHS geeft een nieuw token uit terwijl het oude geldig blijft. | na de uitrol |
 | Bearer-token op de callback van NotifyNL en van de CHS | ja | NotifyNL of de CHS stelt het nieuwe token in | Het NMC accepteert twee tokens. Het nieuwe token toevoegen en uitrollen, de andere partij stelt het nieuwe token in, daarna het oude token verwijderen. | zodra de andere partij is overgeschakeld |
 | Gebruiker en wachtwoord van PostgreSQL en de logboekopslag | open besluit | open besluit | Open besluit: willen we deze gegevens periodiek roteren? Zie [Open besluiten](#open-besluiten). | open besluit |
-| KEK-versies | ja | geen | Een nieuwe versie toevoegen en uitrollen, de huidige versie ophogen, de onderhoudstaak verpakt de sleutels per notificatie opnieuw onder de nieuwe versie. | zodra geen rij de oude versie nog draagt |
-| Hash-pepper | ja | geen | Een nieuwe versie toevoegen en uitrollen, daarna de huidige versie ophogen (besluit 8). | zodra geen rij in het NMC en geen regel in het logboek de oude versie nog draagt |
+| KEK-versies | ja | geen | Een nieuwe versie toevoegen en uitrollen, de huidige versie ophogen, de onderhoudstaak verpakt de sleutels per notificatie opnieuw onder de nieuwe versie. | zodra geen rij de oude versie nog draagt en de back-ups van vóór dat moment zijn verlopen |
+| Hash-pepper | ja | geen | Een nieuwe versie toevoegen en uitrollen, daarna de huidige versie ophogen (besluit 8). | zodra geen rij in het NMC de oude versie nog draagt en de bewaartermijn van het logboek is verstreken sinds de laatste pod is overgeschakeld |
 | Private sleutel van de webhook-JWT | ja | geen, mits de Dienstverlener de JWKS volgt | De nieuwe publieke sleutel als extra sleutel in de JWKS publiceren, wachten tot elke ontvanger de JWKS opnieuw heeft opgehaald, gaan ondertekenen met de nieuwe sleutel, de vorige publieke sleutel als extra sleutel laten staan. Een Dienstverlener die de JWKS volgt, hoeft niets te doen. | na de geldigheidsduur van de JWT plus de bewaartijd van de JWKS |
-| Sleutel voor de cursor van de eventfeed | ja | geen | De nieuwe sleutel toevoegen als sleutel waarmee alleen wordt gecontroleerd en uitrollen, daarna met de nieuwe sleutel ondertekenen en met beide controleren. | na de maximale leeftijd van een cursor |
+| Sleutel voor de cursor van de eventfeed | ja | geen | De nieuwe sleutel toevoegen als sleutel waarmee alleen wordt gecontroleerd en uitrollen, daarna met de nieuwe sleutel ondertekenen en met beide controleren. | zodra de events van vóór de overschakeling uit het eventlog zijn opgeruimd |
 
-10. **Bij een gelekt of vermoedelijk gelekt secret gaat intrekken vóór beschikbaarheid.** De oude waarde vervalt direct, zonder overlap. De onderbreking die dat geeft, wordt geaccepteerd. Voor de secrets waar gegevens van afhangen geldt daarbij:
-    * *KEK.* De nieuwe versie wordt direct de huidige en de onderhoudstaak verpakt alle sleutels opnieuw. De oude versie vervalt zodra dat klaar is.
+10. **Bij een gelekt of vermoedelijk gelekt secret gaat intrekken vóór beschikbaarheid.** De oude waarde vervalt direct, zonder overlap. De onderbreking die dat geeft, wordt geaccepteerd. Voor vier secrets geldt daarbij:
+    * *KEK.* De nieuwe versie wordt direct de huidige en de onderhoudstaak verpakt alle sleutels opnieuw. Daarna gaat de oude versie uit de configuratie van het NMC. Ze blijft in de secretsvoorziening staan voor herstel uit een back-up, tot de back-ups van vóór dat moment zijn verlopen. Opnieuw verpakken beschermt die back-ups niet: wie de gelekte KEK en zo'n back-up heeft, kan de gegevens daarin ontsleutelen.
     * *Hash-pepper.* De nieuwe versie wordt direct de huidige. De rijen met de oude versie in het NMC worden versneld gewist (ADR 0024). Pseudoniemen in het logboek blijven staan voor de wettelijke bewaartermijn; wie de gelekte pepper en het logboek heeft, kan die herleiden. Dat is een datalek en wordt zo behandeld.
-    * *Sleutel voor de cursor.* Alle uitgegeven cursors vervallen. Een Dienstverlener begint opnieuw zonder cursor en herkent al ontvangen events aan het `id`.
+    * *Private sleutel van de webhook-JWT.* Het NMC ondertekent direct met een nieuwe sleutel en haalt de oude publieke sleutel uit de JWKS. Een Dienstverlener die de JWKS nog bewaart, accepteert tot het einde van de bewaartijd JWT's die met de gelekte sleutel zijn ondertekend. De beheerder van het NMC vraagt de Dienstverleners daarom de JWKS direct opnieuw op te halen.
+    * *Sleutel voor de cursor.* Het NMC weigert alle eerder uitgegeven cursors als ongeldig, niet als vervallen (410). De beheerder van het NMC laat de Dienstverleners weten dat ze opnieuw moeten beginnen zonder cursor. Een Dienstverlener herkent al ontvangen events aan het `id`.
 
 ### Wie en wanneer
 
@@ -123,8 +126,8 @@ Niet mogelijk. Het NMC bewaart de invoer van de HMAC niet, en het logboek bevat 
 ## Consequences
 
 * Besluit 14 van ADR 0025 is voor het NMC ingevuld. De tabel met de rotatie per secret in ADR 0027 maakt plaats voor een verwijzing naar deze ADR.
-* Het NMC moet voor elk secret uit de tabel twee waarden of versies tegelijk kunnen hanteren. Een secret dat dat niet kan, is alleen met een onderbreking te roteren.
-* Een rotatie duurt meer dan één uitrol. De doorlooptijd wordt bepaald door de langste wachttijd: de maximale leeftijd van een cursor, de bewaartijd van de JWKS of het moment waarop de andere partij is overgeschakeld.
+* Het NMC moet voor elk secret uit de tabel twee waarden of versies tegelijk kunnen hanteren. Een secret dat dat niet kan, is alleen met een onderbreking te roteren. Voor de sleutel van de cursor zijn dat er meer als de bewaartermijn van het eventlog langer is dan de termijn tussen twee rotaties.
+* Een rotatie duurt meer dan één uitrol. De doorlooptijd wordt bepaald door de langste wachttijd: de bewaartermijn van het eventlog, van de back-ups of van het logboek, de bewaartijd van de JWKS of het moment waarop de andere partij is overgeschakeld.
 * Oude versies van de hash-pepper blijven in de secretsvoorziening voor de bewaartermijn van het logboek. Het aantal versies groeit alleen bij een aanleiding.
 * De herkenning van een herhaalde aanvraag en een zoekopdracht op pseudoniem rekenen per versie van de pepper een HMAC uit. Dat kost per extra versie één berekening.
 * Een gelekte hash-pepper is niet te herstellen voor het logboek. De maatregelen zijn het beperken van wie de pepper en het logboek kan lezen (besluit 5) en de afhandeling als datalek.

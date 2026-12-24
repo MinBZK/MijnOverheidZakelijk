@@ -19,7 +19,7 @@ Hieronder volgen eerst enkele overkoepelende ontwerpkeuzes, en daarna een tabel 
 
 ##### Doelbinding en grondslag
 
-Het centraal opslaan van een BSN of KVK valt onder de AVG en, voor BSN, onder de Wet algemene bepalingen burgerservicenummer (Wabb). De grondslag per verwerking is vastgelegd in het verwerkingsregister waar `dpl.core.processing_activity_id` naar verwijst. Aanvullend beschrijft [ADR 0011: Positionering en gebruik van de Profiel Service](https://docs.mijnoverheidzakelijk.nl/main/decisions/11/) welk gebruik wel en niet binnen de doelbinding valt. Op dit gegevensmodel wordt een DPIA uitgevoerd; de uitkomsten daarvan worden bij het verwerkingsregister gepubliceerd.
+Het centraal opslaan van een BSN of KVK valt onder de AVG en, voor BSN, onder de Wet algemene bepalingen burgerservicenummer (Wabb). [ADR 0011: Positionering en gebruik van de Profiel Service](https://docs.mijnoverheidzakelijk.nl/main/decisions/11/) beschrijft welk gebruik wel en niet binnen de doelbinding valt. Op dit gegevensmodel wordt een DPIA uitgevoerd; de uitkomsten daarvan worden bij het verwerkingsregister gepubliceerd.
 
 ##### Identifiers
 

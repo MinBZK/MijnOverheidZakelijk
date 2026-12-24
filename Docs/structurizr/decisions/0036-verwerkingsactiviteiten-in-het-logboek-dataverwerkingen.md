@@ -9,7 +9,7 @@ Proposed
 ## Gerelateerde ADRs
 
 * [ADR 0007 Logboek dataverwerking](0007-logboek-dataverwer.md) en [ADR 0010 Logboek dataverwerking implementeren](0010-ldv-implementatie.md): MOZa legt verwerkingen vast volgens de standaard Logboek Dataverwerkingen, met de eigen LDV-wrapper.
-* [ADR 0025 Productiegereedheid van MOZa-backendsystemen](0025-productiegereedheid-backendsystemen.md): het verwerkingsregister volgens AVG artikel 30 ligt op het niveau van de dienst.
+* [ADR 0025 Productiegereedheid van MOZa-backendsystemen](0025-productiegereedheid-backendsystemen.md): het verwerkingsregister volgens AVG artikel 30 ligt op het niveau van de dienst. Deze ADR is dat register voor de Profielservice en het NMC.
 * [ADR 0028 PostgreSQL als opslag voor het Logboek Dataverwerkingen](0028-ldv-opslag-in-postgresql.md): waar de logregels van het NMC staan.
 
 ## Context
@@ -23,11 +23,11 @@ Elke logregel in het Logboek Dataverwerkingen draagt het veld `dpl.core.processi
 
 De standaard legt niet vast hoe verwerkingsactiviteiten zich verhouden tot operaties. Een verwerkingsactiviteit is een activiteit die de organisatie onderkent en waarbinnen dataverwerkingen plaatsvinden. De operatie zelf staat in het veld `name` van de logregel.
 
-Voor de Profielservice en het Notificatie Management Component (NMC) is nog geen verwerkingsregister volgens AVG artikel 30 gepubliceerd waar de logregels naar kunnen verwijzen.
+De Profielservice en het Notificatie Management Component (NMC) verwerken persoonsgegevens. AVG artikel 30 verplicht de verwerkingsverantwoordelijke een register van de verwerkingsactiviteiten bij te houden, met de gegevens uit het eerste lid van dat artikel. De standaard noemt dat register als voorbeeld van een Register (§1.3) en gaat er bij verwerkingen van persoonsgegevens van uit dat de verwerkingsactiviteit daarin staat (§2.2.3, §3.3.1.1).
 
 ## Decision
 
-1. **Deze ADR is het Register voor de Profielservice en het NMC.** De tabellen hieronder beschrijven de verwerkingsactiviteiten waar de logregels naar verwijzen.
+1. **Deze ADR is het Register voor de Profielservice en het NMC.** Zij is het Register in de zin van de standaard Logboek Dataverwerkingen en het register van de verwerkingsactiviteiten volgens AVG artikel 30 voor deze twee systemen. De tabellen hieronder beschrijven de verwerkingsactiviteiten waar de logregels naar verwijzen. De paragraaf *Gegevens volgens AVG artikel 30* bevat per verwerkingsactiviteit de gegevens uit artikel 30, eerste lid. Logius is de verwerkingsverantwoordelijke.
 2. **Een verwerkingsactiviteit beschrijft een doel.** Operaties die hetzelfde doel dienen, loggen onder dezelfde verwerkingsactiviteit. Het veld `name` onderscheidt de operaties. Een operatie die meer dan één doel kan dienen, logt onder de verwerkingsactiviteit van het doel waarvoor zij wordt uitgevoerd en staat in de tabel bij elk van die activiteiten.
 3. **De waarde van `dpl.core.processing_activity_id` is een URN van de vorm `urn:nl:moz:<systeem>:verwerkingsactiviteit:<activiteit>`.** Het systeem is `profielservice` of `nmc`. De activiteit is een korte naam in kleine letters, met koppeltekens tussen de woorden. Een URN is een geldige absolute URI.
 4. **De URN is een vaste identificatie en geen adres.** De relatie tussen een logregel en het Register loopt via de tabellen in deze ADR.
@@ -57,6 +57,49 @@ De URN's beginnen met `urn:nl:moz:nmc:verwerkingsactiviteit:`.
 | `afleverstatus-terugkoppelen` | Terugkoppelen van de afleverstatus | Het ontvangen van de afleverstatus van een notificatie van NotifyNL en het leveren van die status aan de dienstverlener die de notificatie aanbood. | `afleverstatusOntvangen`, `eventsLezen`, `eventsBevestigen` |
 | `contactherstel` | Contactherstel | Het starten, opvragen en afronden of intrekken van een contactherstel voor een ontvanger die niet bereikt is. | `contactherstelStarten`, `contactherstelOpvragen`, `contactherstelBijwerken` |
 
+### Gegevens volgens AVG artikel 30
+
+Het doel van elke verwerkingsactiviteit staat in de kolom Omschrijving van de tabellen hierboven.
+
+**Verwerkingsverantwoordelijke.** Logius, Wilhelmina van Pruisenweg 52, 2595 AN Den Haag. Postadres: Postbus 96810, 2509 JE Den Haag.
+
+**Functionaris voor gegevensbescherming.** TODO: wie is dit voor ons?
+
+**Doorgifte aan een derde land of een internationale organisatie.** Geen.
+
+**DPIA.** TODO: de uitkomsten van de DPIA hier publiceren ([#1204](https://github.com/MinBZK/MijnOverheidZakelijk/issues/1204) voor het NMC, [#173](https://github.com/MinBZK/MijnOverheidZakelijk/issues/173) voor de Profielservice).
+
+#### Profielservice
+
+De betrokkenen zijn burgers, ondernemers en personen die namens een onderneming handelen.
+
+| Activiteit | Persoonsgegevens | Ontvangers | Bewaartermijn |
+|---|---|---|---|
+| `profiel-inzien` | Identificerend nummer (BSN, KVK-nummer of RSIN), contactgegevens (e-mailadres, telefoonnummer, applicatie-id) en communicatievoorkeuren. | De betrokkene zelf, via het portaal. | De activiteit slaat geen gegevens op. |
+| `profiel-opvragen` | Identificerend nummer, contactgegevens en communicatievoorkeuren. | De dienstverlener die het profiel opvraagt, en het NMC. | De activiteit slaat geen gegevens op. |
+| `contactgegevens-beheren` | Identificerend nummer en contactgegevens. | Geen. | Tot de partij het contactgegeven verwijdert, en anders 7 jaar nadat het voor het laatst is gebruikt. |
+| `voorkeuren-beheren` | Identificerend nummer en communicatievoorkeuren. | Geen. | Tot de partij de voorkeur verwijdert, en anders 7 jaar nadat zij voor het laatst is gebruikt. |
+| `emailadres-verifieren` | E-mailadres en verificatiecode. | De Verificatieservice, die de code naar het e-mailadres verstuurt. | De Profielservice bewaart de code niet. De uitkomst van de verificatie hoort bij het contactgegeven en volgt die bewaartermijn. TODO: deze rij bijwerken zodra er weer aan de Profielservice wordt gewerkt. |
+| `gegevens-verwijderen` | Identificerend nummer, contactgegevens en communicatievoorkeuren. | Geen. | De activiteit verwijdert de gegevens. |
+
+#### Notificatie Management Component
+
+De betrokkenen zijn de burgers en ondernemers aan wie een notificatie is gericht.
+
+| Activiteit | Persoonsgegevens | Ontvangers | Bewaartermijn |
+|---|---|---|---|
+| `notificatie-versturen` | Identificerend nummer (BSN, KVK-nummer of RSIN), contactadres en de inhoud van het bericht. | NotifyNL, dat het bericht verzendt. De Profielservice, waar het NMC met het identificerend nummer het contactadres opvraagt. | De sleutel waarmee deze gegevens zijn versleuteld, wordt de wistermijn (`nmc.wissen.termijn`) na de eindstatus van de notificatie gewist. Daarna is de notificatie pseudoniem. NotifyNL bewaart het adres en het bericht gedurende zijn eigen bewaartermijn. |
+| `afleverstatus-terugkoppelen` | De afleverstatus van een notificatie, onder een pseudoniem van de ontvanger. | De dienstverlener die de notificatie aanbood. | De bewaartermijn van het afleverbewijs (`nmc.afleverbewijs.bewaartermijn`). Daarna worden de notificatie, de verzendpogingen en de events verwijderd. |
+| `contactherstel` | Identificerend nummer en e-mailadres van de ontvanger die niet bereikt is, met de afleverstatus en het soort bericht. | De Contactherstelservice (CHS), die een postadres opzoekt en de ontvanger per brief laat weten dat het e-mailadres niet werkt. De dienstverlener die de notificatie aanbood, krijgt de stand van het contactherstel. | Gelijk aan `notificatie-versturen`. |
+
+#### Beveiliging
+
+* Identificerende nummers en contactgegevens staan versleuteld in de database. De Profielservice pseudonimiseert een BSN voordat zij het opslaat. Het NMC versleutelt de gegevens van elke notificatie met een eigen sleutel.
+* In het Logboek Dataverwerkingen staat de betrokkene onder een pseudoniem. De applicatielogs bevatten geen persoonsgegevens.
+* Afnemers bereiken de systemen alleen via FSC, met mTLS en PKIoverheid-certificaten. Elk systeem authenticeert en autoriseert daarnaast elke aanroep zelf, en een afnemer ziet alleen zijn eigen gegevens (ADR 0025).
+* Het wissen na de bewaartermijn gebeurt door een taak en niet met de hand.
+* De sleutels staan in de sleutelvoorziening van het hostingplatform.
+
 ## Alternatieven
 
 ### Een URL in het domein van MOZa
@@ -74,7 +117,7 @@ Niet gekozen. Een logregel wordt na het schrijven niet meer gewijzigd, dus het a
 * De URN's houden `moz` in de naam, ook als een systeem later buiten MOZa wordt beheerd.
 * De namespace `urn:nl` is niet bij IANA geregistreerd. Er moet nog een definitieve URN-namespace worden gekozen en geregistreerd.
 * Het Register is een document. Een wijziging in de verwerkingsactiviteiten vraagt een wijziging van deze ADR.
-* Deze ADR beschrijft de verwerkingsactiviteiten vanuit de systemen. De grondslag, de categorieën van gegevens en betrokkenen en de bewaartermijn per activiteit staan er niet in. Die horen in het verwerkingsregister volgens AVG artikel 30 van de verwerkingsverantwoordelijke.
+* Het Register is ook het register volgens AVG artikel 30. Een wijziging in de betrokkenen, de persoonsgegevens, de ontvangers, een bewaartermijn of de beveiliging van een verwerkingsactiviteit vraagt een wijziging van deze ADR.
 
 ### Buiten deze beslissing
 

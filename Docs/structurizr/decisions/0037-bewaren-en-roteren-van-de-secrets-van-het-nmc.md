@@ -15,7 +15,7 @@ Proposed
 
 ## Context
 
-Het Notificatie Management Component (NMC) start niet zonder een aantal secrets. ADR 0025 schrijft voor dat secrets in een secretsvoorziening staan en dat elk secret een rotatieprocedure heeft. Welke voorziening dat is, hangt af van het hostingplatform. Deze ADR legt vast hoe het NMC secrets bewaart en roteert, los van het platform en van de voorziening die daar wordt gebruikt.
+Deze ADR legt vast hoe het Notificatie Management Component (NMC) secrets bewaart en roteert, los van het hostingplatform en van de secretsvoorziening die daar wordt gebruikt.
 
 De secrets van het NMC verschillen in wat er van afhangt:
 
@@ -56,16 +56,16 @@ Het NMC en NotifyNL vormen samen de Notificatiedienst en kunnen op hetzelfde pla
 8. **De hash-pepper wordt niet vervangen maar krijgt een nieuwe versie.** Nieuwe pseudoniemen en HMAC's gebruiken de nieuwe versie. Een zoekopdracht en de herkenning van een herhaalde aanvraag toetsen tegen elke versie die nog in gebruik is. De correlatie tussen oude en nieuwe pseudoniemen blijft zo mogelijk voor wie de peppers heeft. Een oude versie blijft in de secretsvoorziening zolang er gegevens met die versie bestaan, in het NMC en in het logboek.
 9. **De rotatieaanpak per secret staat in de tabel hieronder.** De procedure per secret, met de stappen en de wachttijden per omgeving, staat in het productiegereedheidsdocument van het NMC.
 
-| Secret | Rotatieaanpak | Oude waarde vervalt |
-|---|---|---|
-| NotifyNL API-key | Een nieuwe key aanmaken bij NotifyNL naast de bestaande, het NMC daarmee uitrollen, de oude key intrekken bij NotifyNL. | na de uitrol |
-| Bearer-token voor de CHS | Als bij de NotifyNL API-key: de CHS geeft een nieuw token uit terwijl het oude geldig blijft. | na de uitrol |
-| Bearer-token op de callback van NotifyNL en van de CHS | Het NMC accepteert twee tokens. Het nieuwe token toevoegen en uitrollen, de andere partij stelt het nieuwe token in, daarna het oude token verwijderen. | zodra de andere partij is overgeschakeld |
-| Gebruiker en wachtwoord van PostgreSQL en de logboekopslag | Roteert het platform deze gegevens, dan volgt het NMC het platform. Anders wisselt het NMC tussen twee gebruikers met dezelfde rechten: het wachtwoord van de ongebruikte gebruiker wijzigen, het NMC daarmee uitrollen. | na de uitrol |
-| KEK-versies | Een nieuwe versie toevoegen en uitrollen, de huidige versie ophogen, de onderhoudstaak verpakt de sleutels per notificatie opnieuw onder de nieuwe versie. | zodra geen rij de oude versie nog draagt |
-| Hash-pepper | Een nieuwe versie toevoegen en uitrollen, daarna de huidige versie ophogen (besluit 8). | zodra geen rij in het NMC en geen regel in het logboek de oude versie nog draagt |
-| Private sleutel van de webhook-JWT | De nieuwe publieke sleutel als extra sleutel in de JWKS publiceren, wachten tot elke ontvanger de JWKS opnieuw heeft opgehaald, gaan ondertekenen met de nieuwe sleutel, de vorige publieke sleutel als extra sleutel laten staan. Een Dienstverlener die de JWKS volgt, hoeft niets te doen. | na de geldigheidsduur van de JWT plus de bewaartijd van de JWKS |
-| Sleutel voor de cursor van de eventfeed | De nieuwe sleutel toevoegen als sleutel waarmee alleen wordt gecontroleerd en uitrollen, daarna met de nieuwe sleutel ondertekenen en met beide controleren. | na de maximale leeftijd van een cursor |
+| Secret | Nieuwe waarde door het NMC | Handeling van een ander | Rotatieaanpak | Oude waarde vervalt |
+|---|---|---|---|---|
+| NotifyNL API-key | nee | NotifyNL geeft de nieuwe key uit en trekt de oude in | Een nieuwe key aanmaken bij NotifyNL naast de bestaande, het NMC daarmee uitrollen, de oude key intrekken bij NotifyNL. | na de uitrol |
+| Bearer-token voor de CHS | nee | de CHS geeft het nieuwe token uit en trekt het oude in | Als bij de NotifyNL API-key: de CHS geeft een nieuw token uit terwijl het oude geldig blijft. | na de uitrol |
+| Bearer-token op de callback van NotifyNL en van de CHS | ja | NotifyNL of de CHS stelt het nieuwe token in | Het NMC accepteert twee tokens. Het nieuwe token toevoegen en uitrollen, de andere partij stelt het nieuwe token in, daarna het oude token verwijderen. | zodra de andere partij is overgeschakeld |
+| Gebruiker en wachtwoord van PostgreSQL en de logboekopslag | open besluit | open besluit | Open besluit: willen we deze gegevens periodiek roteren? Zie [Open besluiten](#open-besluiten). | open besluit |
+| KEK-versies | ja | geen | Een nieuwe versie toevoegen en uitrollen, de huidige versie ophogen, de onderhoudstaak verpakt de sleutels per notificatie opnieuw onder de nieuwe versie. | zodra geen rij de oude versie nog draagt |
+| Hash-pepper | ja | geen | Een nieuwe versie toevoegen en uitrollen, daarna de huidige versie ophogen (besluit 8). | zodra geen rij in het NMC en geen regel in het logboek de oude versie nog draagt |
+| Private sleutel van de webhook-JWT | ja | geen, mits de Dienstverlener de JWKS volgt | De nieuwe publieke sleutel als extra sleutel in de JWKS publiceren, wachten tot elke ontvanger de JWKS opnieuw heeft opgehaald, gaan ondertekenen met de nieuwe sleutel, de vorige publieke sleutel als extra sleutel laten staan. Een Dienstverlener die de JWKS volgt, hoeft niets te doen. | na de geldigheidsduur van de JWT plus de bewaartijd van de JWKS |
+| Sleutel voor de cursor van de eventfeed | ja | geen | De nieuwe sleutel toevoegen als sleutel waarmee alleen wordt gecontroleerd en uitrollen, daarna met de nieuwe sleutel ondertekenen en met beide controleren. | na de maximale leeftijd van een cursor |
 
 10. **Bij een gelekt of vermoedelijk gelekt secret gaat intrekken vóór beschikbaarheid.** De oude waarde vervalt direct, zonder overlap. De onderbreking die dat geeft, wordt geaccepteerd. Voor de secrets waar gegevens van afhangen geldt daarbij:
     * *KEK.* De nieuwe versie wordt direct de huidige en de onderhoudstaak verpakt alle sleutels opnieuw. De oude versie vervalt zodra dat klaar is.
@@ -85,7 +85,8 @@ Het NMC en NotifyNL vormen samen de Notificatiedienst en kunnen op hetzelfde pla
 
     | Secret | Termijn |
     |---|---|
-    | NotifyNL API-key, bearer-tokens, gebruikers en wachtwoorden | jaarlijks |
+    | NotifyNL API-key, bearer-tokens | jaarlijks |
+    | Gebruiker en wachtwoord van PostgreSQL en de logboekopslag | open besluit |
     | KEK | jaarlijks |
     | Private sleutel van de webhook-JWT | jaarlijks |
     | Sleutel voor de cursor van de eventfeed | jaarlijks |
@@ -134,6 +135,7 @@ Niet mogelijk. Het NMC bewaart de invoer van de HMAC niet, en het logboek bevat 
 ### Open besluiten
 
 * Welke partij bij Logius de beheerder van het NMC is in de zin van besluit 11, en wie een rotatie mag starten.
+* Of we de gebruiker en het wachtwoord van PostgreSQL en de logboekopslag periodiek willen roteren. Zo ja, dan volgt het NMC het platform als dat deze gegevens roteert. Anders wisselt het NMC tussen twee gebruikers met dezelfde rechten: het wachtwoord van de ongebruikte gebruiker wijzigen en het NMC daarmee uitrollen. Bij een lek geldt besluit 10, ook zonder periodieke rotatie.
 * Of de termijnen in besluit 12 passen bij het cryptografiebeleid van Logius.
 * Hoe het eigen deel en het toegangsbeleid uit besluit 2 worden ingericht in een secretsvoorziening die het NMC met NotifyNL deelt.
 * Via welk kanaal het NMC en NotifyNL, en het NMC en de CHS, een callback-token uitwisselen (besluit 3).

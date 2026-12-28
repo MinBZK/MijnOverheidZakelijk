@@ -2,8 +2,6 @@
 
 Datum: 2026-12-28
 
-> Concept. Dit document is gemaakt met ondersteuning van AI.
-
 ## Status
 
 Proposed
@@ -84,7 +82,7 @@ De beslisboom wijst wel standaarden aan, maar daarmee is nog niet gekozen hoe we
 
 ### Stand op 23-12-2026
 
-Dit is een eerste toets door AI. Dev en Logius moeten de uitkomst nog controleren.
+Dit is een eerste toetsing. Dev en Logius moeten de uitkomst nog controleren.
 
 | Voldoen we? | Standaarden |
 |---|---|

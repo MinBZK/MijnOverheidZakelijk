@@ -1,15 +1,17 @@
 # Kennisgeving en Attendering
 
-Er is een belangrijk verschil tussen een *kennisgeving* en een *attendering*;
+Er is een belangrijk verschil tussen een *kennisgeving* en een *attendering*. Wat we met deze begrippen bedoelen, staat op de pagina [Begrippen rond berichten](https://mijnoverheidzakelijk.nl/onderwerpen/berichten/begrippen/). Deze map laat met voorbeelden zien hoe ze eruit kunnen zien.
 
-- **Kennisgeving**; een notificatie die verwijst naar een bericht in een berichtenmagazijn (BBO). Deze hebben de Overheid.nl merkidentiteit.
-- **Attendering**; een notificatie of bericht die níet via een berichtenmagazijn (BBO) worden verzonden aan burgers en ondernemers. Deze kunnen door de organisaties worden voorzien van eigen teksuele templates en tot op zekere hoogte hun eigen merkiderntiteit.
+- [**Kennisgeving**](https://mijnoverheidzakelijk.nl/onderwerpen/berichten/begrippen/#kennisgeving-melding): heeft de Overheid.nl merkidentiteit.
+- [**Attendering**](https://mijnoverheidzakelijk.nl/onderwerpen/berichten/begrippen/#attendering): organisaties kunnen eigen tekstuele templates gebruiken, en tot op zekere hoogte hun eigen merkidentiteit.
+
+De voorbeelden zijn van november 2025. Toen lag de grens nog bij de vraag of een notificatie via een berichtenmagazijn (BBO) gaat. Nu ligt die bij de wettelijke plicht.
 
 Het verschil tussen een *kennisgeving* en een *attendering* is gevisualiseerd aan de hand van vijf e-mails en twee mobiele tekstberichten. De voorbeelden van e-mails zijn in HTML formaat en direct in een browser te bekijken, de voorbeelden van mobiele tekstberichten zijn afbeeldingen.
 
-De eerste twee e-mails zijn **kennisgevingen**; [een generieke](01.%20MijnOverheid%20Generiek%20(kopie%20Belastingdienst%20notificatie%20e-mail).html) en [een gebaseerd op het [MijnOverheid Automatische incasso V2 template](02.%20MijnOverheid%20Automatische%20incasso%20V2.html). (Zie [Notificatieteksten MijnOverheid ↗︎ ](https://www.logius.nl/onze-dienstverlening/interactie/voorzieningen/mijnoverheid/documentatie/Notificatieteksten%20MijnOverheid#index-4))
+De eerste twee e-mails zijn **kennisgevingen**; [een generieke](01.%20E-mail%20-%20Kennisgeving%20-%20MijnOverheid%20Generiek.html) en [een gebaseerd op het [MijnOverheid Automatische incasso V2 template](02.%20%20E-mail%20-%20Kennisgeving%20-%20MijnOverheid%20Automatische%20incasso%20V2.html). (Zie [Notificatieteksten MijnOverheid ↗︎ ](https://www.logius.nl/onze-dienstverlening/interactie/voorzieningen/mijnoverheid/documentatie/Notificatieteksten%20MijnOverheid#index-4))
 
-De laatste drie e-mails zijn **attenderingen**; [een van een verhuisaanvraag bij een generieke gemeente](03.%20Gemeente%20Voorbeeld%20-%20Aanvraag%20verhuizing.html), [een seintje voor het doen van belastingaangifte](04.%20Belastingdienst%20-%20Aangifte%20omzetbelasting.html) en [een aanvraag bij de RDW](05.%20RDW%20-%20Aanvraag%20ontvangen%20en%20in%20behandeling.html).
+De laatste drie e-mails zijn **attenderingen**; [een van een verhuisaanvraag bij een generieke gemeente](03.%20%20E-mail%20-%20Attendering%20-%20Gemeente%20Voorbeeld%20-%20Aanvraag%20verhuizing.html), [een seintje voor het doen van belastingaangifte](04.%20E-mail%20-%20Attendering%20-%20Belastingdienst%20-%20Aangifte%20omzetbelasting.html) en [een aanvraag bij de RDW](05.%20E-mail%20-%20Attendering%20-%20RDW%20-%20Aanvraag%20ontvangen%20en%20in%20behandeling.html).
 
 [Het eerste mobiele tekstbericht is een **kennisgeving**](06.%20WhatsApp%20Chat%20-%20Kennisgeving.png), [het tweede mobiele tekstbericht een **attendering**](07.%20WhatsApp%20Chat%20-%20Attendering.png).
 

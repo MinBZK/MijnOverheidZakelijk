@@ -21,7 +21,7 @@ De ADR is onafhankelijk van het hostingplatform en van wie een dienst beheert. W
 * [ADR 0016 Centrale beveiligingsconfiguratie domein en webtoegang](0016-centrale-beveiligingsconfiguratie-domein-en-webtoegang.md): de publieke website, met internet.nl en CSP. Deze ADR legt vast waarom dat voor backendsystemen anders is.
 * [ADR 0017 Inrichting testen MOZa](0017-Inrichting-testen-MOZa.md) en [hoofdstuk 12 Testen](https://docs.mijnoverheidzakelijk.nl/main/testen/): teststrategie, waaronder de vastgestelde tooling voor DAST (OWASP ZAP) en performance (k6 of Gatling).
 * [ADR 0019 Database-migratiestrategie](0019-database-migratiestrategie.md): het expand/contract-patroon.
-* ADR 0022 Releasemanagement MOZa (Proposed, [PR #1175](https://github.com/MinBZK/MijnOverheidZakelijk/pull/1175)): releasen, rollback-mechaniek en open punt O1 (hoe een release op de LPC landt).
+* [ADR 0022 Releasemanagement MOZa](0022-releasemanagement-moza.md) (Proposed): releasen, rollback-mechaniek en de route naar de LPC.
 * ADR 0023 Keuze tooling voor het testen van de API's (Proposed, [PR #1135](https://github.com/MinBZK/MijnOverheidZakelijk/pull/1135)): Bruno voor handmatig en nachtelijk e2e-testen.
 * [ADR 0024 Georkestreerde state machine met eventlog](0024-georkestreerde-state-machine-met-eventlog.md): de uitwerking voor de NMC van onder meer authenticatie, autorisatie per afnemer, quota en het wissen van persoonsgegevens.
 
@@ -77,7 +77,7 @@ Daarnaast zijn een aantal punten geen technische keuze van het bouwende team, ma
 21. **Performance wordt getest tegen een drempel, niet als rapport.** Tegen een workloadmodel per systeem, met k6 of Gatling conform de teststrategie, of met de voorziening van het hostingplatform als dat er een biedt. Per systeem wordt vastgelegd wie de tests uitvoert en onderhoudt. Er komen een lichte regelmatige run en een zwaardere pre-release-run met soak-test.
 22. **Elk systeem is observeerbaar.** Elk systeem levert health endpoints, metrics en de alarmen uit zijn kwaliteitseisen, aangesloten op de observability-voorziening van het hostingplatform.
 23. **Expand/contract geldt per release, niet per script.** Een `DROP` landt pas in een release ná de release waarin niets de kolom of tabel nog leest, zodat een rollback van één release altijd mogelijk is.
-24. **Release en rollback volgen ADR 0022.** Elk teamlid mag releasen via PR, review en CI. Een rollback gaat terug naar de digest van de vorige versie. Per systeem wordt vastgelegd wie tot een rollback besluit, binnen welke termijn en wat het escalatiepad is.
+24. **Release en rollback volgen ADR 0022.** Elk teamlid mag een release uitbrengen; wat erin zit is via PR, review en CI op `main` gekomen, of bij een hotfix op een `release/x.y`-branch. Een rollback gaat terug naar de versie die vóór de laatste uitrol draaide, op de digest daarvan. Per systeem wordt vastgelegd wie tot een rollback besluit, binnen welke termijn en wat het escalatiepad is.
 25. **Productie draait op een geteste deploy-pipeline.** Productie draait hetzelfde image als pre-productie. Dat image wordt één keer gebouwd en getest, en in het register van het platform gezet; voor productie wordt het niet opnieuw gebouwd. Pas als die route getest is, draaien pre-productie en productie aantoonbaar dezelfde code.
 
 ## Open besluiten
@@ -106,4 +106,4 @@ Deze punten zijn nog niet genomen. Ze blokkeren de overgang naar Accepted.
 ### Risico's
 
 * Zolang de onboarding op het hostingplatform niet rond is, zijn FSC-Inway, pipeline, observability en secrets niet in te richten.
-* Als de pipeline naar het hostingplatform de digest niet behoudt (ADR 0022 O1), is de belofte dat precies hetzelfde artefact wordt uitgerold niet waar te maken.
+* De route naar de LPC behoudt de digest ([#1280](https://github.com/MinBZK/MijnOverheidZakelijk/pull/1280), ADR 0022 O1). Kopieert de pipeline zonder semver-tag, of komt er een andere digest in Harbor, bijvoorbeeld doordat het image daar opnieuw wordt gebouwd, dan is de belofte dat precies hetzelfde artefact wordt uitgerold niet waar te maken.
